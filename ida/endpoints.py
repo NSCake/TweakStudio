@@ -321,7 +321,7 @@ class PerformEditorAction:
             cfunc, linesToCItems, _, _ = ida.citemData(funcAddr)
 
             lineItems = linesToCItems[lineno]
-            if lineItems.count > 0: # Some lines have no tree items
+            if len(lineItems) > 0: # Some lines have no tree items
                 lastCItemIdx = lineItems.pop()
                 lineEA = cfunc.treeitems[lastCItemIdx].ea
 
