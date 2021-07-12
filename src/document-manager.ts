@@ -193,6 +193,12 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
     }
 
     public async startNewClient(path: string, family: DisassemblerFamily) {
+        // Make sure the file isn't already open
+        if (this.clientWithPath(path)) {
+            window.showErrorMessage('File or project is already open');
+            return;
+        }
+
         try {
             // Activate our view
             VSCode.commands.executeCommand('workbench.view.extension.tweakstudio');
@@ -323,6 +329,10 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
 
     private clientWithID(id: string): APIClient | undefined {
         return this.clients.filter(c => c.id == id)[0];
+    }
+
+    private clientWithPath(path: string): APIClient | undefined {
+        return this.clients.filter(c => c.document.path == path)[0];
     }
 
     public shutdown() {

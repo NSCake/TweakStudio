@@ -18,13 +18,13 @@ import { Util } from "./util";
 import { cmd, CmdArgs } from './decorators/cmd-decorators';
 import { Commands as CommandsBase } from './commands/commands-base';
 
-const HopperFamily: DisassemblerFamily = {
+export const HopperFamily: DisassemblerFamily = {
     scheme: 'hopper',
     client: HopperClient,
     bootstrap: HopperBootstrap
 };
 
-const IDAFamily: DisassemblerFamily = {
+export const IDAFamily: DisassemblerFamily = {
     scheme: 'ida',
     client: IDAClient,
     bootstrap: IdaBootstrap

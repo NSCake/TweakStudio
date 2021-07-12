@@ -13,6 +13,7 @@ import HopperBootstrap from './bootstrap/hopper';
 import IdaBootstrap from './bootstrap/ida';
 import { Commands } from './commands/commands-base';
 import DocumentManager from './document-manager';
+import { FileOpener } from './re/file-opener';
 import { Statusbar } from './status';
 import { RepoCommands } from './commands/repo-commands';
 import { XcodeCommands } from './commands/xcode-commands';
@@ -83,6 +84,8 @@ export function activate(context: vscode.ExtensionContext): TweakStudioApi {
 
     // GC status bar //
     Statusbar.init(context);
+    // Open IDA and Hopper files with a click
+    FileOpener.register(context);
 
     // Register commands
     Commands.init(context);

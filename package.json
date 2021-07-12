@@ -624,6 +624,26 @@
                     }
                 }
             }
+        ],
+        "customEditors": [
+            {
+                "viewType": "tweakstudio.ida-db",
+                "displayName": "IDA Database",
+                "selector": [
+                    {
+                        "filenamePattern": "*.{idb,i64}"
+                    }
+                ]
+            },
+            {
+                "viewType": "tweakstudio.hopper-doc",
+                "displayName": "Hopper Document",
+                "selector": [
+                    {
+                        "filenamePattern": "*.hop"
+                    }
+                ]
+            }
         ]
     },
     "scripts": {
