@@ -9,3 +9,4 @@ node_modules
 *.pyc
 *.vsix
 /hopper/hopper_api.py
+.claude
