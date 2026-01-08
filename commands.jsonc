@@ -1,0 +1,186 @@
+[
+    {
+        "command": "tweakstudio.debugging",
+        "title": "Tweak Studio: Debugging"
+    },
+
+    // Onboarding //
+    {
+        "command": "tweakstudio.jfrog-setup",
+        "title": "Tweak Studio: JFrog Artifactory Setup"
+    },
+
+    // `tinder` command shortcuts //
+    {
+        "command": "tweakstudio.tinder-cli",
+        "title": "Tweak Studio: ./tinder …"
+    },
+    {
+        "command": "tweakstudio.tinder-bootstrap",
+        "title": "Tweak Studio: Bootstrap (tinder bootstrap)",
+        "progress": "tinder bootstrap",
+        "cancellable": true
+    },
+    {
+        "command": "tweakstudio.tinder-module-open",
+        "title": "Tweak Studio: Open Module (tinder module open …)"
+    },
+    {
+        "command": "tweakstudio.tinder-app-open",
+        "title": "Tweak Studio: Open App (tinder app open …)"
+    },
+    {
+        "command": "tweakstudio.monolith-open",
+        "title": "Tweak Studio: Open Monolith (tinder app open Tinder)",
+        "progress": "tinder app open Tinder",
+        "cancellable": true
+    },
+    {
+        "command": "tweakstudio.lint",
+        "title": "Tweak Studio: Run SwiftLint (tinder xc-cli lint)",
+        "progress": "Running SwiftLint…",
+        "cancellable": true
+    },
+    {
+        "command": "tweakstudio.lint-fix",
+        "title": "Tweak Studio: Run SwiftLint and Fix (tinder xc-cli lint --fix)",
+        "progress": "Running SwiftLint and fixing errors…",
+        "cancellable": true
+    },
+
+    // Bazel[isk] stuff
+    {
+        "command": "tweakstudio.bazel-clean-expunge",
+        "title": "Tweak Studio: Clean Build Folder (bazelisk clean --expunge)",
+        "progress": "Cleaning build folder…",
+        "cancellable": true
+    },
+    {
+        "command": "tweakstudio.bazel-set-clean-before-build",
+        "title": "Tweak Studio: Clean Build Folder Before Next Build"
+    },
+    {
+        "command": "tweakstudio.bazel-shutdown",
+        "title": "Tweak Studio: Shutdown Bazel Server (bazelisk shutdown)",
+        "progress": "Shutting down Bazel Server…",
+        "cancellable": true
+    },
+    {
+        "command": "tweakstudio.enter-bazel-command",
+        "title": "Tweak Studio: bazelisk …"
+    },
+    {
+        "command": "tweakstudio.change-active-target",
+        "title": "Tweak Studio: Change Active Build Target"
+    },
+    {
+        "command": "tweakstudio.build-active-target",
+        "title": "Tweak Studio: Build Active Target"
+    },
+    {
+        "command": "tweakstudio.build-and-watch-active-target",
+        "title": "Tweak Studio: Build and Watch Active Target"
+    },
+    {
+        "command": "tweakstudio.build-all-targets",
+        "title": "Tweak Studio: Build All Targets"
+    },
+    {
+        "command": "tweakstudio.run-all-tests",
+        "title": "Tweak Studio: Run All Tests"
+    },
+
+    // Misc tooling stuff
+    {
+        "command": "tweakstudio.make-local_ci",
+        "title": "Tweak Studio: Perform a Local CI Build",
+        "progress": "Running a Local CI simulation…"
+    },
+
+    // `xcode-select` stuff //
+    {
+        "command": "tweakstudio.xcode-select",
+        "title": "Tweak Studio: Change Active Xcode Version (xcode-select -s)"
+    },
+
+    // Problems //
+    {
+        "command": "tweakstudio.breakdown-problems-by-owner",
+        "title": "Tweak Studio: Breakdown Build Problems by Codeowner"
+    },
+    {
+        "command": "tweakstudio.jira-csv-from-problems-file",
+        "title": "Tweak Studio: Generate CSV JIRA Tickets from Problems JSON"
+    },
+    {
+        "command": "tweakstudio.jira-csv-from-text",
+        "title": "Tweak Studio: Generate CSV JIRA Tickets from Text"
+    },
+
+    // MDI //
+    {
+        "command": "tweakstudio.copy-req-as-statement-handlers",
+        "title": "Tweak Studio: Copy Requirements as Statement Handlers",
+        "enablement": "editorHasSelection && resourceExtname == .feature"
+    },
+
+    // Tree view actions //
+    {
+        "command": "tweakstudio.views.open-target",
+        "title": "Open",
+        "enablement": "viewItem =~ /(module|app)-target/ && !listMultiSelection",
+        "icon": "$(folder-opened)",
+        "cancellable": true
+    },
+    {
+        "command": "tweakstudio.views.run-tests",
+        "title": "Run Test(s)",
+        "enablement": "viewItem == test-target",
+        "icon": "$(play)"
+    },
+    {
+        "command": "tweakstudio.views.edit-target",
+        "title": "Edit Target in BUILD File",
+        "enablement": "viewItem =~ /\\w+\\-target/ && !listMultiSelection",
+        "icon": "$(edit)"
+    },
+    {
+        "command": "tweakstudio.views.build-target",
+        "title": "Build",
+        "enablement": "viewItem =~ /(module|app)-target/ && !listMultiSelection",
+        "icon": "$(play)"
+    },
+    {
+        "command": "tweakstudio.refresh-targets",
+        "title": "Tweak Studio: Refresh Targets",
+        "icon": "$(refresh)",
+        "progress": "Reloading targets"
+    },
+
+    // Codebase Utilities //
+    {
+        "command": "tweakstudio.editor-codeowners",
+        "title": "Tweak Studio: Show Codeowners of File"
+    },
+    { // Explorer context menu item; hidden from the command palette
+        "command": "tweakstudio.explorer.codeowners",
+        "title": "Show Codeowners",
+        "icon": "$(person)"
+    },
+    {
+        "command": "tweakstudio.open-selected-files-in-text",
+        "title": "Tweak Studio: Open Selected File(s)",
+        "enablement": "resourceExtname != .swift"
+    },
+    {
+        "command": "tweakstudio.show-info-for-target-at-cursor",
+        "title": "Tweak Studio: Show Information for Target at Cursor",
+        "enablement": "resourceExtname != .swift"
+    },
+
+    // Swift Macros //
+    {
+        "command": "tweakstudio.add-macro-templates",
+        "title": "Add Swift Macros Templates"
+    },
+]
