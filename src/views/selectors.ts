@@ -9,8 +9,10 @@
 import { Selector } from '../api/model';
 import { Status } from '../status';
 import BaseProvider from './base-provider';
+import APIClient from '../api/client';
 
 export class SelectorsProvider extends BaseProvider<Selector> {
-    protected statusMessage = Status.loadingSelectorss;
-    protected reloadData = () => this.client?.listSelectors();
+    protected contentKind = 'selectors';
+    public client?: APIClient;
+    protected reloadData = () => this.client?.listSelectors() ?? [];
 }

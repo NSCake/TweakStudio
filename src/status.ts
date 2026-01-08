@@ -6,9 +6,10 @@
 //  Copyright © 2021 Tanner Bennett. All rights reserved.
 //
 
-import { LazyGetter } from "lazy-get-decorator";
-import { ExtensionContext, StatusBarAlignment, StatusBarItem, window } from "vscode";
+import { LazyGetter } from 'lazy-get-decorator';
+import { ExtensionContext, StatusBarAlignment, StatusBarItem, window } from 'vscode';
 
+/** Possible status bar titles */
 export enum Status {
     init_ida = "Waiting for IDA to finish processing",
     init_hopper = "Waiting for Hopper to open",
@@ -27,7 +28,7 @@ export enum Status {
 }
 
 export class Statusbar {
-    /** I actually use this as a queue I guess, but whatever */
+    /** Technically used as queue, but whatever */
     private static stack: { [key: string]: number; } = {};
     
     @LazyGetter()
@@ -38,6 +39,7 @@ export class Statusbar {
     /** Build a status string by concatenating all current operations */
     private static get statusString(): string {
         const strings = Object.keys(this.stack)
+            // @ts-ignore
             .filter(k => this.stack[k] > 0);
         strings.sort();
         return strings.join(', ');

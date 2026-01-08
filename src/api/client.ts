@@ -99,13 +99,13 @@ abstract class APIClient {
         return this.port.toString();
     }
     
-    get ida(): IDAClient | undefined {
-        return undefined;
+    get ida(): IDAClient {
+        return this as unknown as IDAClient;
     }
     
-    // get hopper(): HopperClient | undefined {        
-    //     return undefined;
-    // }
+    get hopper(): HopperClient {        
+        return this as unknown as HopperClient;
+    }
 
     // Private //
     
@@ -150,7 +150,7 @@ abstract class APIClient {
 
     /** Sends a request with appropriate headers, JSON body, and handles all errors, even in the response. */
     protected sendRequest<T>(method: string, endpoint: string, params: object): Promise<T> {        
-        return fetch(this.baseURL + endpoint, {
+        return fetch.default(this.baseURL + endpoint, {
             method: method,
             headers: {
                 'Content-Type': 'application/json',
@@ -179,7 +179,8 @@ abstract class APIClient {
     }
 
     protected post<T>(endpoint: string, bodyParams: object = {}): Promise<T> {
-        return this.sendRequest('POST', endpoint, bodyParams).then((r: ProxyResponse<T>) => r.data);
+        return this.sendRequest<ProxyResponse<T>>('POST', endpoint, bodyParams)
+            .then((r: ProxyResponse<T>) => r.data);
     }
 
     protected parseIntsToStrings<T>(obj: any): T {
@@ -200,36 +201,38 @@ abstract class APIClient {
     
     // List //
     
-    listSegments(): Promise<Segment[]> {
-        return this.post(Endpoint.listSegments).then(this.decodeSegments);
+    listSegments() {
+        return this.post<string[]>(Endpoint.listSegments)
+            .then(this.decodeSegments);
     }
     
-    listProcedures(segment: string = ""): Promise<Procedure[]> {
-        return this.post(Endpoint.listProcedures, { segment_name: segment }).then(this.decodeProcedures);
+    listProcedures(segment: string = "") {
+        return this.post<ProcData[]>(Endpoint.listProcedures, { segment_name: segment })
+            .then(this.decodeProcedures);
     }
     
-    listStrings(): Promise<String[]> {
-        return this.post(Endpoint.listStrings).then(this.decodeSymbols);
+    listStrings(): Promise<Symbol[]> {
+        return this.post<LabelData[]>(Endpoint.listStrings)
+            .then(this.decodeSymbols);
     }
     
     listSelectors(): Promise<Selector[]> {
-        return this.post(Endpoint.listStrings, {
+        return this.post<LabelData[]>(Endpoint.listStrings, {
             segment_names: ['__objc_methname']
         }).then(this.decodeSelectors);
     }
     
     listSelrefs(stringAddress: number): Promise<Xref[]> {
-        return this.post(Endpoint.listSelrefs, {
+        return this.post<XrefData[]>(Endpoint.listSelrefs, {
             string_address: stringAddress
         }).then(this.decodeXrefs);
     }
     
     listXrefs(address: number): Promise<Xref[]> {
-        return this.post(Endpoint.listXrefs, {
+        return this.post<XrefData[]>(Endpoint.listXrefs, {
             address: address
         }).then(this.decodeXrefs);
     }
-    
     
     // Pseudocode //
     
@@ -248,8 +251,8 @@ abstract class APIClient {
             case EditorAction.clearComment: return true;
             case EditorAction.addVArg: break;
             case EditorAction.removeVArg: break;
-            default: return false;
         }
+        return false;
     }
     
     addComment(pos: CodeLine, comment: string): Promise<boolean> {
@@ -290,10 +293,6 @@ export class IDAClient extends APIClient {
         return this.post(Endpoint.editorAction, { action: EditorAction.renameVar, args: {
             funcAddr: funcAddr, idx: idx, name: newName, clear: !newName?.length
         }});
-    }
-    
-    get ida(): IDAClient | undefined {
-        return this;
     }
 }
 

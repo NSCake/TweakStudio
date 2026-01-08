@@ -16,8 +16,15 @@ import DocumentManager from './document-manager';
 import { Statusbar } from './status';
 
 function reloadSettings() {
-    IdaBootstrap.setIDAPath(workspace.getConfiguration('tweakstudio.ida').get('path'));
-    HopperBootstrap.setHopperPath(workspace.getConfiguration('tweakstudio.hopper').get('path'));
+    const idaPath = workspace.getConfiguration('tweakstudio.ida').get<string>('path');
+    const hopperPath = workspace.getConfiguration('tweakstudio.hopper').get<string>('path');
+
+    if (idaPath) {
+        IdaBootstrap.setIDAPath(idaPath);
+    }
+    if (hopperPath) {
+        HopperBootstrap.setHopperPath(hopperPath);
+    }
 }
 
 // This method is called when your extension is activated
@@ -34,10 +41,11 @@ export function activate(context: vscode.ExtensionContext) {
     DocumentManager.shared.registerViews();
     DocumentManager.shared.registerDocumentProviders(context);
     
-    // Register commands //
-    Commands.init(context);
     // GC status bar //
     Statusbar.init(context);
+
+    // Register commands
+    Commands.init(context);
 }
 
 export function deactivate(context: vscode.ExtensionContext) {

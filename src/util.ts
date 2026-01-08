@@ -6,45 +6,106 @@
 //  Copyright © 2021 Tanner Bennett. All rights reserved.
 //
 
-import { exec } from "child_process";
-import { QuickPickItem, Uri, window, workspace } from "vscode";
+import * as vscode from 'vscode';
+import path from 'path';
+import { QuickPick, QuickPickItem, QuickPickOptions, Uri, window, workspace } from 'vscode';
+import { exec, execSync } from 'child_process';
+import { randomUUID } from 'crypto';
+
+type QuickPickOptionsPro = QuickPickOptions & {
+    mustPickSome?: boolean;
+    title?: string;
+};
+
+type QuickPickOneOptions = Omit<QuickPickOptionsPro, 'canPickMany'>;
+type QuickPickManyOptions = QuickPickOptionsPro & { canPickMany: true };
+
+export type MessageItemT<T extends String> = vscode.MessageItem & {
+    title: T;
+}
+
+/** `getAfter` is the default behavior when neither `getAt` or `getAfter` are supplied */
+type SplitGetOptions<T> = {
+    /** The index of the resulting split to return */
+    getAt?: number;
+    /** Whether to return everything after the first split component as one string */
+    getAfter?: true;
+    /** The value to use when getAt is out of bounds, or when `split()` returns a single-element array */
+    defaultValue: T;
+}
 
 export class Util {
     
     /** Mostly just for debugging */
-    static sleep(ms): Promise<void> {
+    static sleep(ms: number): Promise<void> {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
     
     static isString(value: unknown): value is string {
-        return typeof value == 'string';
+        return typeof value === 'string';
     }
-    
+
+    /** Converts a string to an array split by the given string */
+    static arrayOrSplitBy(value: string | string[], splitBy: string): string[] {
+        if (Array.isArray(value)) {
+            return value;
+        }
+
+        return value.split(splitBy).map(s => s.trim());
+    }
+
     /** Remove the last component of a string split by splitby */
     static popLast(str: string, splitby: string): string {
-        if (!str.includes(splitby)) return str;
-        
+        if (!str.includes(splitby)) { return str; }
+
         const components = str.split(splitby);
         components.pop();
         return components.join(splitby);
     }
     
     /**
-     * @param first whether to return the first element of value
+     * Safely split a string and get the value at the desired index,
+     * or return a default value when the desired index is out-of-bounds.
+     */
+    static splitAndGet<T>(str: string, splitBy: string, options: SplitGetOptions<T>): string | T {
+        const parts = str.split(splitBy);
+
+        // We want a specific index
+        if (options.getAt) {
+            const at = options.getAt;
+            return parts.length > at ? parts[at] : options.defaultValue;
+        }
+
+        // There is 0 or 1 components, use default value
+        if (parts.length < 2) {
+            return options.defaultValue;
+        }
+
+        // We want everything after the first split component
+        return parts.slice(1).join(splitBy);
+    }
+
+    /**
+     * @param onlyFirst whether to return the first element of value
      * @return The value or a rejected promise
      */
-    static valueOrReject<T>(value: T | T[], first: boolean = false): T | Promise<T> {
+    static valueOrReject<T>(value: T | undefined): T | Promise<T> {
         if (value) {
-            if (first && Array.isArray(value) && value.length) {
-                return value[0];
-            }
-            
-            return value as T;
+            return value;
         }
         
         return Promise.reject();
     }
     
+    /** Returns the first element of an array, or rejects if array is empty or undefined */
+    static firstOrReject<T>(value: T[] | undefined): T | Promise<T> {
+        if (value && value.length > 0) {
+            return value[0];
+        }
+
+        return Promise.reject();
+    }
+
     /**
      * Returns a list of architecture strings (in slice order) or rejects if not a Mach-O.
      * One architecture means it is not a FAT binary.
@@ -96,19 +157,34 @@ export class Util {
         });
     }
     
+    /** Create a QuickPick with the given choices and options */
+    static createQuickPick<T extends QuickPickItem>(choices: T[], options?: QuickPickOptions): QuickPick<T> {
+        const quickPick = window.createQuickPick<T>();
+        quickPick.items = choices;
+        if (options?.placeHolder) {
+            quickPick.placeholder = options.placeHolder;
+        }
+        if (options?.canPickMany) {
+            quickPick.canSelectMany = options.canPickMany;
+        }
+        return quickPick;
+    }
+
     /** Returns one choice, rejects if nothing selected */
-    static pickFrom<T extends QuickPickItem>(choices: T[]): Promise<T> {
+    static pickFrom<T extends QuickPickItem>(choices: T[], options?: QuickPickOneOptions): Promise<T> {
         return new Promise((resolve, reject) => {
-            const quickPick = window.createQuickPick();
-            quickPick.canSelectMany = false;
-            quickPick.items = choices;
-            
-            quickPick.onDidChangeSelection((selection: any[]) => {
+            const quickPick = this.createQuickPick(choices, options);
+            quickPick.title = options?.title;
+
+            quickPick.onDidChangeSelection((selection: readonly QuickPickItem[]) => {
                 if (selection.length) {
+                    // @ts-ignore
                     resolve(selection[0]);
                 } else {
                     reject();
                 }
+
+                quickPick.hide();
             });
             
             quickPick.onDidHide(() => quickPick.dispose());
@@ -117,14 +193,17 @@ export class Util {
     }
     
     /** Returns one choice, rejects if nothing selected */
-    static async pickString(choices: string[], placeholder?: string): Promise<string> {
-        const choice = await window.showQuickPick(choices, {
-            placeHolder: placeholder,
-            canPickMany: false
-        });
+    static async pickString(choices: string[], options?: QuickPickOneOptions): Promise<string> {
+        const choice = await window.showQuickPick(choices, options);
         return this.valueOrReject(choice);
     }
     
+    /** Returns one or more choices, rejects if nothing selected */
+    static async pickStrings(choices: string[], options?: QuickPickManyOptions): Promise<string[]> {
+        const chosen = await window.showQuickPick(choices, { ...options, canPickMany: true });
+        return this.valueOrReject(chosen);
+    }
+
     /** Returns one folder selection, rejects if nothing selected */
     static async selectSingleFolder(): Promise<Uri> {
         const selection = await window.showOpenDialog({
@@ -132,8 +211,8 @@ export class Util {
             canSelectFiles: false,
             canSelectFolders: true,
         });
-        
-        return this.valueOrReject(selection, true);
+
+        return this.firstOrReject(selection);
     }
     
     /** Select a single file to open, rejects if nothing selected */
@@ -144,8 +223,8 @@ export class Util {
             canSelectFolders: false, // .app counts as file
             defaultUri: this.isString(startIn) ? Uri.file(startIn) : startIn,
         });
-        
-        let path = await this.valueOrReject(selection, true);
+
+        let path = await this.firstOrReject(selection);
         // Try again if a .app folder was selected to allow selecting inside app
         if (path.fsPath.endsWith('.app')) {
             return this.selectSingleFile(path);
@@ -164,9 +243,13 @@ export class Util {
         const components = setting.split('.');
         const key = components.pop();
         setting = components.join('.');
-        
-        let value: string = workspace.getConfiguration(setting).get(key);
-        if (value && value != '') {
+
+        if (!key) {
+            return Promise.reject();
+        }
+
+        let value: string | undefined = workspace.getConfiguration(setting).get(key);
+        if (value && value !== '') {
             return value;
         }
         
@@ -178,5 +261,112 @@ export class Util {
         }
         
         return Promise.reject();
+    }
+
+    /** Get a URI for a file in the workspace root */
+    static workspaceFileURI(relativePath: string): Uri {
+        const workspaceRoot = workspace.workspaceFolders?.[0].uri;
+        if (!workspaceRoot) {
+            throw new Error('No workspace folder open');
+        }
+        return Uri.joinPath(workspaceRoot, relativePath);
+    }
+
+    /** Read a file as a string */
+    static async readFile(uri: Uri | string): Promise<string> {
+        const fileUri = typeof uri === 'string' ? Uri.file(uri) : uri;
+        const data = await workspace.fs.readFile(fileUri);
+        return data.toString();
+    }
+
+    /** Create or replace a file with the given content */
+    static async createOrReplaceFile(uri: Uri | string, content: string, open: boolean = false): Promise<void> {
+        const fileUri = typeof uri === 'string' ? Uri.file(uri) : uri;
+        await workspace.fs.writeFile(fileUri, Buffer.from(content, 'utf8'));
+
+        if (open) {
+            await window.showTextDocument(fileUri);
+        }
+    }
+
+    /** Choose a file and read its contents */
+    static async chooseAndReadFile(prompt: string): Promise<string> {
+        const uri = await this.selectSingleFile();
+        return this.readFile(uri);
+    }
+
+    /** Create a date string in YYYY-MM-DD or YYYY-MM-DD-HHmmss format */
+    static dateString(includeTime: boolean = false): string {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+
+        if (!includeTime) {
+            return `${year}-${month}-${day}`;
+        }
+
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        return `${year}-${month}-${day}-${hours}${minutes}${seconds}`;
+    }
+
+    /** Create message items with a close affordance */
+    static messageItemsWithCloseAffordance(items: string[]): any[] {
+        return items.map((item, index) => ({
+            title: item,
+            isCloseAffordance: index === items.length - 1
+        }));
+    }
+
+    /** Given some text, parse out any substrings matching a `/path/to/file:line:column` like pattern */
+    static filesFromLineOrSelection(lineOrSelection: string): string[] {
+        let lines = [lineOrSelection];
+        // Split into lines if needed
+        if (lineOrSelection.includes('\n')) {
+            lines = lineOrSelection.split('\n');
+        }
+
+        return lines
+            // Remove non-file lines
+            .filter(line => line.includes('/'))
+            // Convert lines to files
+            .map(line => {
+
+                // Pull file out of line with regex
+                const match = line.match(/(?:\/?[\w.\-\+]+)+(?:\.[\w.\-\+]+)?(?::\d+)?(?::\d+)?/);
+                if (!match) { return null; }
+                // Remove leading / if present, unless the path is absolute
+                const file = match[0].startsWith('/') && !path.isAbsolute(match[0])
+                    ? match[0].slice(1)
+                    : match[0];
+
+                return file;
+            })
+            // Remove files that failed to parse
+            .filter(file => file !== null) as string[];
+    }
+
+    /** Given some text, parse out the first substring matching a `//path/to/target:TargetName` like pattern */
+    static targetIDFromLineOrSelection(lineOrSelection: string): string | undefined {
+        // Split into lines if needed
+        if (lineOrSelection.includes('\n')) {
+            lineOrSelection = lineOrSelection.split('\n')[0];
+        }
+
+        const match = lineOrSelection.match(/\/\/([^:\s]+):([^:\s]+)/)?.[0];
+        if (!match) {
+            return undefined;
+        }
+
+        return match;
+    }
+
+    static tempFile(file: string): string {
+        // Call mkdir -p /var/tmp/tweakstudio first
+        execSync('mkdir -p /var/tmp/tweakstudio');
+        const prefixUUID = randomUUID().split('-')[0];
+        return path.join('/var/tmp/tweakstudio', `${prefixUUID}-${file}`);
     }
 }

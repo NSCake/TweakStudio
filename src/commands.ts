@@ -48,7 +48,7 @@ function cmd(name: string, status?: string) {
                     
                     // Return result
                     return maybePromise;
-                } catch (error) {
+                } catch (error: any) {
                     window.showErrorMessage(error.message);
                 }
             };
@@ -56,7 +56,7 @@ function cmd(name: string, status?: string) {
             Commands.commandMap[name] = (...args: any[]) => {
                 try {
                     return invocation(...args);
-                } catch (error) {
+                } catch (error: any) {
                     window.showErrorMessage(error.message);
                 }
             };
@@ -93,7 +93,7 @@ export class Commands {
     
     async showXrefPicker(refs: Xref[]) {
         const cmd = (await Util.pickFrom(refs)).action;
-        return commands.executeCommand(cmd.command, ...cmd.arguments);
+        return commands.executeCommand(cmd.command, ...(cmd.arguments ?? []));
     }
     
     // Open a new document/database/binary in Hopper or IDA
@@ -133,13 +133,13 @@ export class Commands {
                 runtimeRootComponents.join('/'),
                 saveLocation
             );
-        } catch (error) {
+        } catch (error: any) {
             window.showErrorMessage(error.message);
         }
     }
-    
+
     // Close a document
-    @cmd('tweakstudio.close-document') 
+    @cmd('tweakstudio.close-document')
     closeDocoument(doc: REDocument) {
         DocumentManager.shared.closeDocument(doc, false);
     }
@@ -174,14 +174,14 @@ export class Commands {
     @cmd('hopper.view-pseudocode') 
     hopperViewPseudocode(path: string, lineno?: number) {
         // `path` already contains information about which client to use
-        const port = DocumentManager.shared.activeClient.id;
+        const port = DocumentManager.shared.activeClient!.id;
         const uri = Uri.parse(path).with({ scheme: 'hopper', authority: port });
         DocumentManager.shared.showDocument(uri, lineno);
     }
     @cmd('ida.view-pseudocode') 
     idaViewPseudocode(path: string, lineno?: number) {
         // `path` already contains information about which client to use
-        const port = DocumentManager.shared.activeClient.id;
+        const port = DocumentManager.shared.activeClient!.id;
         const uri = Uri.parse(path).with({ scheme: 'ida', authority: port });
         DocumentManager.shared.showDocument(uri, lineno);
     }
@@ -201,7 +201,7 @@ export class Commands {
     // Show selrefs from selector strings
     @cmd('ida.show-selrefs', Status.selrefs) 
     async showSelrefs(address: number, hideSpinner?: () => void) {
-        const refs = await DocumentManager.shared.activeClient
+        const refs = await DocumentManager.shared.activeClient!
             .listSelrefs(address)
             .finally(hideSpinner);
             
@@ -210,7 +210,7 @@ export class Commands {
     // Show xrefs from everything else
     @cmd('ida.show-xrefs', Status.xrefs) 
     async showXrefs(address: number, hideSpinner?: () => void) {
-        const refs = await DocumentManager.shared.activeClient
+        const refs = await DocumentManager.shared.activeClient!
             .listXrefs(address)
             .finally(hideSpinner);
             
@@ -226,11 +226,13 @@ export class Commands {
             if (ida.canPerformActionOnToken(EditorAction.addComment, token.type)) {
                 // Prompt for input
                 const comment = await window.showInputBox({ prompt: "Add/edit a comment" });
+                if (!comment) return;
+                
                 // Submit the comment
                 console.log(`Adding comment to line ${pos.lineno}`);
-                await DocumentManager.shared.activeClient.addComment(pos, comment);
+                await DocumentManager.shared.activeClient?.addComment(pos, comment);
                 console.log('Requesting new pseudocode...');
-                DocumentManager.shared.onDidChangeEmitter.fire(DocumentManager.shared.activeURI);
+                DocumentManager.shared.fireActiveURIDidChange();
             }
         });
     }
@@ -254,9 +256,9 @@ export class Commands {
             else if (ida.canPerformActionOnToken(EditorAction.renameVar, token.type)) {
                 DocumentManager.takeInput(options, async (name: string) => {
                     console.log(`Renaming var ${token.data.name} @${token.data.lvar} to ${name}`);
-                    await DocumentManager.shared.activeClient.ida.renameLvar(pos.funcAddr, token.data.lvar, name);
+                    await DocumentManager.shared.activeClient!.ida.renameLvar(pos.funcAddr, token.data.lvar, name);
                     console.log('Requesting new pseudocode...');
-                    DocumentManager.shared.onDidChangeEmitter.fire(DocumentManager.shared.activeURI);
+                    DocumentManager.shared.fireActiveURIDidChange();
                 });
             }
         });

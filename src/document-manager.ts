@@ -88,7 +88,7 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
         // Scroll to the given line, if given a line
         if (lineno !== undefined) {
             const line = doc.lineAt(new VSCode.Position(lineno-1, 0)).range;
-            window.activeTextEditor.revealRange(line, VSCode.TextEditorRevealType.InCenterIfOutsideViewport);
+            window.activeTextEditor?.revealRange(line, VSCode.TextEditorRevealType.InCenterIfOutsideViewport);
         }
     }
     
@@ -110,12 +110,13 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
     }
     
     public get activeEditor(): VSCode.TextEditor | undefined {
+        if (!this.activeClient) return undefined;
         return DocumentManager.activeEditor(this.activeClient.scheme);
     }
     
     public static activeEditor(scheme: string): VSCode.TextEditor | undefined {
         const editor = VSCode.window.activeTextEditor;
-        return editor.document.uri.scheme == scheme ? editor : undefined;
+        return editor && editor.document.uri.scheme == scheme ? editor : undefined;
     }
     
     /**
@@ -126,16 +127,19 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
         const editor = this.activeEditor(scheme);
         const allowed = editor // Must have active editor with same scheme
             && editor.selection.isSingleLine; // Can only perform actions one line at a time
-        
-        if (allowed) {
+
+        if (allowed && editor) {
             const col = editor.selection.start.character;
             const line = editor.selection.start.line;
             const uri = editor.document.uri;
-            const funcAddr = Procedure.parseURI(uri).addr;
-            
-            const client: T = DocumentManager.shared.activeClient[scheme];
-            if (client) {
-                callback(client, { funcAddr: funcAddr, lineno: line, col: col });
+            const funcAddr = Procedure.parseURI(uri)?.addr;
+
+            const activeClient = DocumentManager.shared.activeClient;
+            if (activeClient && funcAddr) {
+                const client: T = activeClient[scheme as keyof typeof activeClient] as T;
+                if (client) {
+                    callback(client, { funcAddr: funcAddr, lineno: line, col: col });
+                }
             }
         }
     }
@@ -148,13 +152,17 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
     }
     
     public tryCleanPseudocode() {
-        const doc = this.activeEditor.document
+        const doc = this.activeEditor?.document;
+        if (!doc) return;
         this.cleanNext = doc.uri;
         this.onDidChangeEmitter.fire(doc.uri);
     }
     
     public refreshActiveDocument() {
-        this.onDidChangeEmitter.fire(this.activeEditor.document.uri);
+        const uri = this.activeEditor?.document.uri;
+        if (uri) {
+            this.onDidChangeEmitter.fire(uri);
+        }
     }
     
     // Client management //
@@ -169,10 +177,10 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
         // Show file picker
         const selection = await Util.selectSingleFile(startIn);
         if (copyTo) {
-            const filename = selection.fsPath.split('/').pop();
-            copyTo = `${copyTo}/${filename}`;
-            
-            fs.copyFile(selection.fsPath, copyTo, (error) => {
+            const filename = selection.fsPath.split('/').pop() ?? 'file';
+            const copyToFile = `${copyTo}/${filename}`;
+
+            fs.copyFile(selection.fsPath, copyToFile, (error) => {
                 if (error) {
                     window.showWarningMessage(error.message);
                 } else {
@@ -197,7 +205,7 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
                 process: process
             });
             this.addClient(client, true);
-        } catch (error) {
+        } catch (error: any) {
             window.showErrorMessage(error.message);
         }
     }
@@ -205,7 +213,9 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
     private addClient(client: APIClient, activate: boolean) {
         this.clients.push(client);
         // Update documents list in sidebar
-        this.docsProvider.refresh();
+        if (this.docsProvider.refresh) {
+            this.docsProvider.refresh();
+        }
         
         if (activate) {
             this.switchToClient(client);            
@@ -238,8 +248,10 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
         
         await this.clientForREDocument(doc)?.save(as)
             .finally(Statusbar.popper(Status.saving));
-            
-        this.docsProvider.refresh();
+
+        if (this.docsProvider.refresh) {
+            this.docsProvider.refresh();
+        }
     }
     
     public async closeDocument(doc: REDocument, save: boolean): Promise<void> {
@@ -325,6 +337,12 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
     // Emitter and its event
     onDidChangeEmitter = new VSCode.EventEmitter<VSCode.Uri>();
     onDidChange = this.onDidChangeEmitter.event;
+    
+    // Helper
+    public fireActiveURIDidChange() {
+        if (!this.activeURI) return;
+        this.onDidChangeEmitter.fire(this.activeURI);
+    }
 
     async provideTextDocumentContent(uri: VSCode.Uri): Promise<string> {
         const scheme = uri.scheme;
@@ -341,12 +359,14 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
         
         if (this.cleanNext?.toString() == uri.toString()) {
             this.cleanNext = undefined;
-            switch (scheme) {
-                case 'ida': return CleanIDAPseudocode(code);
+            if (code) {
+                switch (scheme) {
+                    case 'ida': return CleanIDAPseudocode(code);
+                }
             }
         }
-        
-        return code;
+
+        return code ?? '';
     }
     
     refreshProcs = () => this.procsProvider.refresh();

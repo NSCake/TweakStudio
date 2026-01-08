@@ -9,7 +9,7 @@
 interface IDATokenInfoData {
     obj_ea: number,
     lvar: number,
-    name: string | null,
+    name: string | undefined,
 }
 
 export class IDATokenInfo {

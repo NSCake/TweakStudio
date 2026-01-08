@@ -11,6 +11,6 @@ import DocumentManager from '../document-manager';
 import BaseProvider from './base-provider';
 
 export class OpenDocumentsProvider extends BaseProvider<REDocument> {
-    protected statusMessage: string;
+    protected contentKind: string = 'documents';
     protected reloadData = () => DocumentManager.shared.allDocuments;
 }

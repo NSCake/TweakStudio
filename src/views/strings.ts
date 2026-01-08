@@ -9,8 +9,10 @@
 import { String } from '../api/model';
 import { Status } from '../status';
 import BaseProvider from './base-provider';
+import APIClient from '../api/client';
 
 export class StringsProvider extends BaseProvider<String> {
-    protected statusMessage = Status.loadingStrings;
-    protected reloadData = () => this.client?.listStrings();
+    protected contentKind = 'strings';
+    public client?: APIClient;
+    protected reloadData = () => this.client?.listStrings() ?? [];
 }
