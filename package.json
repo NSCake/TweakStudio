@@ -14,14 +14,7 @@
     "categories": [
         "Other"
     ],
-    "activationEvents": [
-        "onCommand:hopper.open",
-        "onCommand:hopper.open-test",
-        "onCommand:ida.open",
-        "onCommand:ida.open-test",
-        "onCommand:tweakstudio.sim-binary.open",
-        "onView:procs"
-    ],
+    "activationEvents": [],
     "main": "./out/src/extension",
     "contributes": {
         "viewsWelcome": [
@@ -296,16 +289,17 @@
         "test": "node ./node_modules/vscode/bin/test"
     },
     "devDependencies": {
-        "@types/express": "^4.17.11",
+        "@types/express": "^5.0.5",
         "@types/mocha": "^8.2.1",
-        "@types/node": "^14.14.37",
+        "@types/node": "^24.10.1",
+        "@types/node-fetch": "^2.6.13",
         "@types/vscode": "^1.53.0",
         "mocha": "^8.3.0",
-        "typescript": "^4.2.2",
+        "typescript": "^5.9.3",
         "vscode-test": "^1.5.1"
     },
     "dependencies": {
-        "express": "^4.17.1",
+        "express": "^5.1.0",
         "lazy-get-decorator": "^2.2.0",
         "node-fetch": "^2.6.1"
     }
