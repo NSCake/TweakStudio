@@ -8,7 +8,7 @@
 
 import { window } from 'vscode';
 import { exec, ChildProcess } from 'child_process';
-import * as Express from 'express';
+import express, { Request, Response } from 'express';
 import * as fs from 'fs';
 import { Status, Statusbar } from '../status';
 
@@ -122,7 +122,7 @@ export default class HopperBootstrap {
         const callbackPort = this.portMap[tempServerID] = this.randomPort();
         
         return new Promise((resolve, reject) => {
-            const tempApp = Express();
+            const tempApp = express();
             
             // Listen for new clients on callbackPort
             const server = tempApp.listen(callbackPort, () => {

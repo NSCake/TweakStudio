@@ -9,8 +9,10 @@
 import { Procedure } from '../api/model';
 import { Status } from '../status';
 import BaseProvider from './base-provider';
+import APIClient from '../api/client';
 
 export class HooksProvider extends BaseProvider<Procedure> {
-    protected statusMessage = Status.loadingHooks;
-    protected reloadData = () => this.client?.listProcedures();
+    protected contentKind = 'hooks';
+    public client?: APIClient;
+    protected reloadData = () => this.client?.listProcedures() ?? [];
 }

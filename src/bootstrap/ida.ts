@@ -8,7 +8,7 @@
 
 import { window } from 'vscode';
 import { exec } from 'child_process';
-import * as Express from 'express';
+import express from 'express';
 import * as fs from 'fs';
 import { Util } from '../util';
 import { Status, Statusbar } from '../status';
@@ -161,8 +161,8 @@ export default class IdaBootstrap {
         const callbackPort = this.portMap[tempServerID] = this.randomPort();
         
         return new Promise((resolve, reject) => {
-            const tempApp = Express();
-            tempApp.use(Express.json());
+            const tempApp = express();
+            tempApp.use(express.json());
             
             // Listen for new clients on callbackPort
             const server = tempApp.listen(callbackPort, () => {

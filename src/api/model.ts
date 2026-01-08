@@ -60,7 +60,7 @@ export class REDocument extends vscode.TreeItem {
         this.isProject = path.match(/\.(idb|i64|hop)/) != null;
         
         let folder = path.split('/'); ;
-        this.filename = folder.pop();
+        this.filename = folder.pop()!;
         this.directory = folder.join('/');
         
         this.active = false;
