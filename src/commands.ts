@@ -1,13 +1,12 @@
 //
 //  commands.ts
 //  Tweak Studio
-//  
+//
 //  Created by Tanner Bennett on 2021-06-24
 //  Copyright © 2021 Tanner Bennett. All rights reserved.
 //
 
-import { commands, ExtensionContext, InputBoxOptions, Uri, window, workspace } from "vscode"
-import * as vscode from 'vscode';
+import { commands, InputBoxOptions, Uri, window } from "vscode";
 import { EditorAction, IDAClient } from './api/client';
 import HopperClient from './api/hopper';
 import { IDATokenInfo } from './api/ida';
@@ -16,53 +15,8 @@ import HopperBootstrap from "./bootstrap/hopper";
 import IdaBootstrap from "./bootstrap/ida";
 import DocumentManager, { DisassemblerFamily } from "./document-manager";
 import { Util } from "./util";
-import { Status, Statusbar } from "./status";
-
-function isPromise(thing: any): thing is Promise<any> {
-    return !!thing.then;
-}
-
-function cmd(name: string, status?: string) {
-    return function(type: Commands, propertyKey: string, descriptor: PropertyDescriptor) {
-        const invocation = descriptor.value.bind(Commands.shared);
-        
-        if (status) {
-            Commands.commandMap[name] = async (...args: any[]) => {
-                // Begin showing status
-                Statusbar.push(status);
-                
-                // Create callback to hide status
-                const hide = () => {
-                    Statusbar.pop(status);
-                };
-                
-                try {
-                    // Invoke method; give method responsibility to hide status
-                    const maybePromise = invocation(...args, hide);
-                    
-                    // Hide status ourselves if it is not a promise
-                    if (!isPromise(maybePromise)) {
-                        hide();
-                        await maybePromise;
-                    }
-                    
-                    // Return result
-                    return maybePromise;
-                } catch (error: any) {
-                    window.showErrorMessage(error.message);
-                }
-            };
-        } else {
-            Commands.commandMap[name] = (...args: any[]) => {
-                try {
-                    return invocation(...args);
-                } catch (error: any) {
-                    window.showErrorMessage(error.message);
-                }
-            };
-        }
-    }
-}
+import { cmd, CmdArgs } from './decorators/cmd-decorators';
+import { Commands as CommandsBase } from './commands/commands-base';
 
 const HopperFamily: DisassemblerFamily = {
     scheme: 'hopper',
@@ -76,20 +30,8 @@ const IDAFamily: DisassemblerFamily = {
     bootstrap: IdaBootstrap
 };
 
-export class Commands {
+export class Commands extends CommandsBase {
     static shared = new Commands();
-    static status: vscode.StatusBarItem
-    static commandMap: { [command: string]: any } = {};
-    static commandStatusMap: { [command: string]: vscode.StatusBarItem } = {};
-    
-    public static init(context: ExtensionContext) {
-        for (const [cmd, func] of Object.entries(Commands.commandMap)) {
-            context.subscriptions.push(commands.registerCommand(cmd, func));
-        }
-        for (const [cmd, status] of Object.entries(Commands.commandMap)) {
-            context.subscriptions.push(status);
-        }
-    }
     
     async showXrefPicker(refs: Xref[]) {
         const cmd = (await Util.pickFrom(refs)).action;
@@ -98,17 +40,20 @@ export class Commands {
     
     // Open a new document/database/binary in Hopper or IDA
     @cmd('tweakstudio.open')
-    async openAnything(startIn?: string, copyTo?: string) {
+    async openAnything(args?: CmdArgs) {
+        const [startIn, copyTo] = args?.supplied ?? [];
         const choices = { 'IDA Pro': 'ida.open', 'Hopper': 'hopper.open' };
-        const choice = await Util.pickString(Object.keys(choices));
+        const choice = await Util.pickString(Object.keys(choices)) as keyof typeof choices;
         commands.executeCommand(choices[choice], startIn, copyTo);
     }
-    @cmd('hopper.open') 
-    openInHopper(startIn?: string, copyTo?: string) {
+    @cmd('hopper.open')
+    openInHopper(args?: CmdArgs) {
+        const [startIn, copyTo] = args?.supplied ?? [];
         DocumentManager.shared.promptToStartNewClient(HopperFamily, startIn, copyTo);
     }
-    @cmd('ida.open') 
-    openInIda(startIn?: string, copyTo?: string) {
+    @cmd('ida.open')
+    openInIda(args?: CmdArgs) {
+        const [startIn, copyTo] = args?.supplied ?? [];
         DocumentManager.shared.promptToStartNewClient(IDAFamily, startIn, copyTo);
     }
     @cmd('tweakstudio.sim-binary.open')
@@ -140,18 +85,20 @@ export class Commands {
 
     // Close a document
     @cmd('tweakstudio.close-document')
-    closeDocoument(doc: REDocument) {
+    closeDocoument(args: CmdArgs) {
+        const doc = args.supplied[0] as REDocument;
         DocumentManager.shared.closeDocument(doc, false);
     }
     @cmd('tweakstudio.delete-document')
-    async deleteDocoument(doc: REDocument) {
+    async deleteDocoument(args: CmdArgs) {
+        const doc = args.supplied[0] as REDocument;
         if (doc.isProject) {
             const trash = "I'm sure, delete it";
             const choice = await Util.pickString(
                 [trash, "Cancel"],
-                "Are you sure you want to delete this project?",
+                { placeHolder: "Are you sure you want to delete this project?" }
             );
-            
+
             if (choice == trash) {
                 DocumentManager.shared.deleteDocument(doc);
             }
@@ -171,15 +118,17 @@ export class Commands {
     }
 
     // Open a pseudocode document
-    @cmd('hopper.view-pseudocode') 
-    hopperViewPseudocode(path: string, lineno?: number) {
+    @cmd('hopper.view-pseudocode')
+    hopperViewPseudocode(args: CmdArgs) {
+        const [path, lineno] = args.supplied;
         // `path` already contains information about which client to use
         const port = DocumentManager.shared.activeClient!.id;
         const uri = Uri.parse(path).with({ scheme: 'hopper', authority: port });
         DocumentManager.shared.showDocument(uri, lineno);
     }
-    @cmd('ida.view-pseudocode') 
-    idaViewPseudocode(path: string, lineno?: number) {
+    @cmd('ida.view-pseudocode')
+    idaViewPseudocode(args: CmdArgs) {
+        const [path, lineno] = args.supplied;
         // `path` already contains information about which client to use
         const port = DocumentManager.shared.activeClient!.id;
         const uri = Uri.parse(path).with({ scheme: 'ida', authority: port });
@@ -199,21 +148,23 @@ export class Commands {
     }
     
     // Show selrefs from selector strings
-    @cmd('ida.show-selrefs', Status.selrefs) 
-    async showSelrefs(address: number, hideSpinner?: () => void) {
+    @cmd('ida.show-selrefs')
+    async showSelrefs(args: CmdArgs) {
+        const [address, hideSpinner] = args.supplied;
         const refs = await DocumentManager.shared.activeClient!
             .listSelrefs(address)
             .finally(hideSpinner);
-            
+
         this.showXrefPicker(refs);
     }
     // Show xrefs from everything else
-    @cmd('ida.show-xrefs', Status.xrefs) 
-    async showXrefs(address: number, hideSpinner?: () => void) {
+    @cmd('ida.show-xrefs')
+    async showXrefs(args: CmdArgs) {
+        const [address, hideSpinner] = args.supplied;
         const refs = await DocumentManager.shared.activeClient!
             .listXrefs(address)
             .finally(hideSpinner);
-            
+
         this.showXrefPicker(refs);
     }
     
@@ -265,25 +216,28 @@ export class Commands {
     }
     
     // Save a document
-    @cmd('tweakstudio.save-document') 
-    saveDocuemnt(doc: REDocument) {
+    @cmd('tweakstudio.save-document')
+    saveDocuemnt(args: CmdArgs) {
+        const doc = args.supplied[0] as REDocument;
         DocumentManager.shared.saveDocument(doc, doc.defaultSaveAs);
     }
-    @cmd('tweakstudio.save-as-document') 
-    async saveDocumentAs(doc: REDocument) {
+    @cmd('tweakstudio.save-as-document')
+    async saveDocumentAs(args: CmdArgs) {
+        const doc = args.supplied[0] as REDocument;
         const uri = await window.showSaveDialog({
             title: `Save ${doc.filename} as…`,
             defaultUri: Uri.file(doc.defaultSaveAs)
         });
-        
+
         if (uri) {
             DocumentManager.shared.saveDocument(doc, uri.fsPath);
         }
     }
     
     // Switch to a new client
-    @cmd('tweakstudio.activate-document') 
-    activateDocument(doc: REDocument) {
+    @cmd('tweakstudio.activate-document')
+    activateDocument(args: CmdArgs) {
+        const doc = args.supplied[0] as REDocument;
         DocumentManager.shared.activateDocument(doc);
     }
     

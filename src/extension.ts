@@ -8,12 +8,15 @@
 
 'use strict';
 import * as vscode from 'vscode';
-import { workspace, commands } from 'vscode';
+import { workspace } from 'vscode';
 import HopperBootstrap from './bootstrap/hopper';
 import IdaBootstrap from './bootstrap/ida';
-import { Commands } from './commands';
+import { Commands } from './commands/commands-base';
 import DocumentManager from './document-manager';
 import { Statusbar } from './status';
+import { RepoCommands } from './commands/repo-commands';
+import { XcodeCommands } from './commands/xcode-commands';
+import { ToolingCommands } from './commands/tooling-commands';
 
 function reloadSettings() {
     const idaPath = workspace.getConfiguration('tweakstudio.ida').get<string>('path');
@@ -26,6 +29,12 @@ function reloadSettings() {
         HopperBootstrap.setHopperPath(hopperPath);
     }
 }
+
+const kCommandTypes: (new (...args: any[]) => any)[] = [
+    RepoCommands,
+    ToolingCommands,
+    XcodeCommands,
+];
 
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
@@ -41,11 +50,21 @@ export function activate(context: vscode.ExtensionContext) {
     DocumentManager.shared.registerViews();
     DocumentManager.shared.registerDocumentProviders(context);
     
+    // Register static status bar items associated with commands
+    for (const item of Commands.statusBarItems) {
+        item.show();
+        context.subscriptions.push(item);
+    }
+
     // GC status bar //
     Statusbar.init(context);
 
     // Register commands
     Commands.init(context);
+    for (const ctor of kCommandTypes) {
+        const cmd: Commands = new ctor();
+        Commands.commandsRegistry.push(cmd);
+    }
 }
 
 export function deactivate(context: vscode.ExtensionContext) {
