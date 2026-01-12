@@ -1,4 +1,108 @@
 [
+    // Core Document Management //
+    {
+        "command": "tweakstudio.open",
+        "title": "Open Binary in Disassembler",
+        "icon": "$(folder-opened)"
+    },
+    {
+        "command": "hopper.open",
+        "title": "Open in Hopper"
+    },
+    {
+        "command": "ida.open",
+        "title": "Open in IDA Pro"
+    },
+    {
+        "command": "tweakstudio.sim-binary.open",
+        "title": "Open Simulator Binary"
+    },
+    {
+        "command": "hopper.open-test",
+        "title": "Hopper: Open Test Binary"
+    },
+    {
+        "command": "ida.open-test",
+        "title": "IDA: Open Test Binary"
+    },
+    {
+        "command": "tweakstudio.close-document",
+        "title": "Close Document",
+        "icon": "$(close)"
+    },
+    {
+        "command": "tweakstudio.delete-document",
+        "title": "Delete Document",
+        "icon": "$(trash)"
+    },
+    {
+        "command": "tweakstudio.save-document",
+        "title": "Save Document",
+        "icon": "$(save)"
+    },
+    {
+        "command": "tweakstudio.save-as-document",
+        "title": "Save Document As…",
+        "icon": "$(save-as)"
+    },
+    {
+        "command": "tweakstudio.activate-document",
+        "title": "Activate Document"
+    },
+
+    // Pseudocode //
+    {
+        "command": "tweakstudio.clean-pseudocode",
+        "title": "Clean Pseudocode"
+    },
+    {
+        "command": "tweakstudio.refresh-pseudocode",
+        "title": "Refresh Pseudocode"
+    },
+
+    // IDA Commands //
+    {
+        "command": "ida.rename",
+        "title": "IDA: Rename Symbol/Variable"
+    },
+    {
+        "command": "ida.add-comment",
+        "title": "IDA: Add Comment"
+    },
+    {
+        "command": "ida.clear-comment",
+        "title": "IDA: Clear Comment"
+    },
+    {
+        "command": "ida.add-varg",
+        "title": "IDA: Add Variable Argument"
+    },
+    {
+        "command": "ida.del-varg",
+        "title": "IDA: Delete Variable Argument"
+    },
+    {
+        "command": "ida.list-xrefs",
+        "title": "IDA: List Cross References"
+    },
+
+    // View Refresh Commands //
+    {
+        "command": "tweakstudio.refresh-procs",
+        "title": "Refresh Procedures",
+        "icon": "$(refresh)"
+    },
+    {
+        "command": "tweakstudio.refresh-selectors",
+        "title": "Refresh Selectors",
+        "icon": "$(refresh)"
+    },
+    {
+        "command": "tweakstudio.refresh-strings",
+        "title": "Refresh Strings",
+        "icon": "$(refresh)"
+    },
+
     {
         "command": "tweakstudio.debugging",
         "title": "Tweak Studio: Debugging"
@@ -9,88 +113,20 @@
         "command": "tweakstudio.jfrog-setup",
         "title": "Tweak Studio: JFrog Artifactory Setup"
     },
-
-    // `tinder` command shortcuts //
-    {
-        "command": "tweakstudio.tinder-cli",
-        "title": "Tweak Studio: ./tinder …"
-    },
-    {
-        "command": "tweakstudio.tinder-bootstrap",
-        "title": "Tweak Studio: Bootstrap (tinder bootstrap)",
-        "progress": "tinder bootstrap",
-        "cancellable": true
-    },
-    {
-        "command": "tweakstudio.tinder-module-open",
-        "title": "Tweak Studio: Open Module (tinder module open …)"
-    },
-    {
-        "command": "tweakstudio.tinder-app-open",
-        "title": "Tweak Studio: Open App (tinder app open …)"
-    },
-    {
-        "command": "tweakstudio.monolith-open",
-        "title": "Tweak Studio: Open Monolith (tinder app open Tinder)",
-        "progress": "tinder app open Tinder",
-        "cancellable": true
-    },
+    
+    // Misc tooling stuff
     {
         "command": "tweakstudio.lint",
-        "title": "Tweak Studio: Run SwiftLint (tinder xc-cli lint)",
+        "title": "Tweak Studio: Run SwiftLint",
         "progress": "Running SwiftLint…",
         "cancellable": true
     },
     {
         "command": "tweakstudio.lint-fix",
-        "title": "Tweak Studio: Run SwiftLint and Fix (tinder xc-cli lint --fix)",
+        "title": "Tweak Studio: Run SwiftLint and Fix",
         "progress": "Running SwiftLint and fixing errors…",
         "cancellable": true
     },
-
-    // Bazel[isk] stuff
-    {
-        "command": "tweakstudio.bazel-clean-expunge",
-        "title": "Tweak Studio: Clean Build Folder (bazelisk clean --expunge)",
-        "progress": "Cleaning build folder…",
-        "cancellable": true
-    },
-    {
-        "command": "tweakstudio.bazel-set-clean-before-build",
-        "title": "Tweak Studio: Clean Build Folder Before Next Build"
-    },
-    {
-        "command": "tweakstudio.bazel-shutdown",
-        "title": "Tweak Studio: Shutdown Bazel Server (bazelisk shutdown)",
-        "progress": "Shutting down Bazel Server…",
-        "cancellable": true
-    },
-    {
-        "command": "tweakstudio.enter-bazel-command",
-        "title": "Tweak Studio: bazelisk …"
-    },
-    {
-        "command": "tweakstudio.change-active-target",
-        "title": "Tweak Studio: Change Active Build Target"
-    },
-    {
-        "command": "tweakstudio.build-active-target",
-        "title": "Tweak Studio: Build Active Target"
-    },
-    {
-        "command": "tweakstudio.build-and-watch-active-target",
-        "title": "Tweak Studio: Build and Watch Active Target"
-    },
-    {
-        "command": "tweakstudio.build-all-targets",
-        "title": "Tweak Studio: Build All Targets"
-    },
-    {
-        "command": "tweakstudio.run-all-tests",
-        "title": "Tweak Studio: Run All Tests"
-    },
-
-    // Misc tooling stuff
     {
         "command": "tweakstudio.make-local_ci",
         "title": "Tweak Studio: Perform a Local CI Build",
@@ -115,13 +151,6 @@
     {
         "command": "tweakstudio.jira-csv-from-text",
         "title": "Tweak Studio: Generate CSV JIRA Tickets from Text"
-    },
-
-    // MDI //
-    {
-        "command": "tweakstudio.copy-req-as-statement-handlers",
-        "title": "Tweak Studio: Copy Requirements as Statement Handlers",
-        "enablement": "editorHasSelection && resourceExtname == .feature"
     },
 
     // Tree view actions //
@@ -183,4 +212,30 @@
         "command": "tweakstudio.add-macro-templates",
         "title": "Add Swift Macros Templates"
     },
+
+    // Tooling //
+    {
+        "command": "tweakstudio.convertPlist",
+        "title": "Change Plist Format"
+    },
+
+    // IPA Management //
+    {
+        "command": "tweakstudio.ipa.unpack",
+        "title": "Unpack IPA to .app Bundle",
+        "icon": "$(archive)",
+        "progress": "Unpacking IPA…"
+    },
+    {
+        "command": "tweakstudio.ipa.pack",
+        "title": "Pack .app Bundle to IPA",
+        "icon": "$(package)",
+        "progress": "Packing .app into IPA…"
+    },
+    {
+        "command": "tweakstudio.ipa.add",
+        "title": "Move IPA(s) to IPA Library",
+        "icon": "$(folder-library)",
+        "progress": "Moving IPA(s) to library…"
+    }
 ]

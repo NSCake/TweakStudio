@@ -42,6 +42,10 @@ export class Util {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
     
+    static isObject(value: unknown): value is Record<string, unknown> {
+        return !!value && typeof value === 'object' && !Array.isArray(value);
+    }
+    
     static isString(value: unknown): value is string {
         return typeof value === 'string';
     }

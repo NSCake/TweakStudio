@@ -19,6 +19,8 @@ import { RepoCommands } from './commands/repo-commands';
 import { SwiftCommands } from './commands/swift-commands';
 import { XcodeCommands } from './commands/xcode-commands';
 import { ToolingCommands } from './commands/tooling-commands';
+import { IPACommands } from './commands/ipa-commands';
+import { RecentsManager } from './recents-manager';
 
 function reloadSettings() {
     const idaPath = workspace.getConfiguration('tweakstudio.ida').get<string>('path');
@@ -37,6 +39,7 @@ const kCommandTypes: (new (...args: any[]) => any)[] = [
     SwiftCommands,
     ToolingCommands,
     XcodeCommands,
+    IPACommands,
 ];
 
 // This method is called when your extension is activated
@@ -48,6 +51,7 @@ export function activate(context: vscode.ExtensionContext) {
     workspace.onDidChangeConfiguration(reloadSettings);
     
     // Initialize stuff
+    RecentsManager.init(context);
     IdaBootstrap.extensionPath = context.extensionPath;
     HopperBootstrap.extensionPath = context.extensionPath;
     DocumentManager.shared.registerViews();
@@ -68,6 +72,12 @@ export function activate(context: vscode.ExtensionContext) {
         const cmd: Commands = new ctor();
         Commands.commandsRegistry.push(cmd);
     }
+    
+    // Invoke an example command, with named args
+    // vscode.commands.executeCommand('tweakstudio.convertPlist', {
+    //     uri: vscode.Uri.file('/path/to/plist'),
+    //     format: 'json',
+    // });
 }
 
 export function deactivate(context: vscode.ExtensionContext) {
