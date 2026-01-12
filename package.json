@@ -53,6 +53,23 @@
             ]
         },
         "menus": {
+            "explorer/context": [
+                {
+                    "command": "tweakstudio.ipa.unpack",
+                    "when": "resourceExtname == .ipa",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.ipa.pack",
+                    "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.convertPlist",
+                    "when": "resourceExtname == .plist",
+                    "group": "7_modification"
+                }
+            ],
             "view/title": [
                 {
                     "command": "tweakstudio.open",
@@ -100,116 +117,131 @@
         },
         "commands": [
             {
+                "command": "tweakstudio.open",
+                "title": "Open Binary in Disassembler",
+                "icon": "$(folder-opened)"
+            },
+            {
+                "command": "hopper.open",
+                "title": "Open in Hopper"
+            },
+            {
+                "command": "ida.open",
+                "title": "Open in IDA Pro"
+            },
+            {
+                "command": "tweakstudio.sim-binary.open",
+                "title": "Open Simulator Binary"
+            },
+            {
+                "command": "hopper.open-test",
+                "title": "Hopper: Open Test Binary"
+            },
+            {
+                "command": "ida.open-test",
+                "title": "IDA: Open Test Binary"
+            },
+            {
                 "command": "tweakstudio.close-document",
                 "title": "Close Document",
-                "icon": "$(close)",
-                "when": "false"
+                "icon": "$(close)"
             },
             {
                 "command": "tweakstudio.delete-document",
                 "title": "Delete Document",
-                "icon": "$(trash)",
-                "when": "false"
+                "icon": "$(trash)"
             },
             {
                 "command": "tweakstudio.save-document",
                 "title": "Save Document",
-                "icon": "$(save)",
-                "when": "false"
+                "icon": "$(save)"
             },
             {
                 "command": "tweakstudio.save-as-document",
                 "title": "Save Document As…",
-                "icon": "$(save-as)",
-                "when": "false"
+                "icon": "$(save-as)"
             },
             {
                 "command": "tweakstudio.activate-document",
-                "title": "Switch to Document",
-                "when": "false"
+                "title": "Activate Document"
+            },
+            {
+                "command": "tweakstudio.clean-pseudocode",
+                "title": "Clean Pseudocode"
+            },
+            {
+                "command": "tweakstudio.refresh-pseudocode",
+                "title": "Refresh Pseudocode"
+            },
+            {
+                "command": "ida.rename",
+                "title": "IDA: Rename Symbol/Variable"
+            },
+            {
+                "command": "ida.add-comment",
+                "title": "IDA: Add Comment"
+            },
+            {
+                "command": "ida.clear-comment",
+                "title": "IDA: Clear Comment"
+            },
+            {
+                "command": "ida.add-varg",
+                "title": "IDA: Add Variable Argument"
+            },
+            {
+                "command": "ida.del-varg",
+                "title": "IDA: Delete Variable Argument"
+            },
+            {
+                "command": "ida.list-xrefs",
+                "title": "IDA: List Cross References"
             },
             {
                 "command": "tweakstudio.refresh-procs",
                 "title": "Refresh Procedures",
-                "icon": "$(refresh)",
-                "when": "false"
+                "icon": "$(refresh)"
             },
             {
                 "command": "tweakstudio.refresh-selectors",
                 "title": "Refresh Selectors",
-                "icon": "$(refresh)",
-                "when": "false"
+                "icon": "$(refresh)"
             },
             {
                 "command": "tweakstudio.refresh-strings",
                 "title": "Refresh Strings",
-                "icon": "$(refresh)",
-                "when": "false"
+                "icon": "$(refresh)"
             },
             {
-                "command": "hopper.open",
-                "title": "Open Binary or Document in Hopper"
+                "command": "tweakstudio.xcode-select",
+                "title": "Tweak Studio: Change Active Xcode Version (xcode-select -s)"
             },
             {
-                "command": "hopper.open-test",
-                "title": "Open dummy binary in Hopper"
+                "command": "tweakstudio.open-selected-files-in-text",
+                "title": "Tweak Studio: Open Selected File(s)",
+                "enablement": "resourceExtname != .swift"
             },
             {
-                "command": "ida.open",
-                "title": "Open Binary or Database in IDA"
+                "command": "tweakstudio.convertPlist",
+                "title": "Change Plist Format"
             },
             {
-                "command": "ida.open-test",
-                "title": "Open dummy binary in IDA"
+                "command": "tweakstudio.ipa.unpack",
+                "title": "Unpack IPA to .app Bundle",
+                "icon": "$(archive)",
+                "progress": "Unpacking IPA…"
             },
             {
-                "command": "tweakstudio.sim-binary.open",
-                "title": "Open a Simulator Binary"
+                "command": "tweakstudio.ipa.pack",
+                "title": "Pack .app Bundle to IPA",
+                "icon": "$(package)",
+                "progress": "Packing .app into IPA…"
             },
             {
-                "command": "tweakstudio.open",
-                "title": "Open Binary or Project",
-                "icon": "$(folder-opened)"
-            },
-            {
-                "command": "tweakstudio.clean-pseudocode",
-                "title": "Clean Pseudocode",
-                "when": "(resourceScheme == ida || resourceScheme == hopper) && editorTextFocus"
-            },
-            {
-                "command": "tweakstudio.refresh-pseudocode",
-                "title": "Reload Pseudocode",
-                "when": "(resourceScheme == ida || resourceScheme == hopper) && editorTextFocus"
-            },
-            {
-                "command": "ida.list-xrefs",
-                "title": "List xrefs (IDA)",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.rename",
-                "title": "Rename (IDA)",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.add-comment",
-                "title": "Add/edit comment (IDA)",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.clear-comment",
-                "title": "Remove comment (IDA)",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.add-varg",
-                "title": "Add one variadic argument (IDA)",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.del-varg",
-                "title": "Remove one variadic argument",
-                "when": "resourceScheme == ida && editorTextFocus"
+                "command": "tweakstudio.ipa.add",
+                "title": "Move IPA(s) to IPA Library",
+                "icon": "$(folder-library)",
+                "progress": "Moving IPA(s) to library…"
             }
         ],
         "keybindings": [
@@ -272,11 +304,22 @@
                         "pattern": "^/.+\\.app$",
                         "patternErrorMessage": "Must be a full path to an app without a trailing /"
                     },
-                    "tweakstudio.simulator.binary-save-location": {
+                    "tweakstudio.simulator.binarySaveLocation": {
                         "type": "string",
                         "description": "The location to copy simulator binaries to before opening them.",
-                        "pattern": "^/.*$",
-                        "patternErrorMessage": "Must be a fully-qualfied, valid directory path"
+                        "pattern": "^([/~].*)?$",
+                        "patternErrorMessage": "Must be a fully-qualified, valid directory path"
+                    },
+                    "tweakstudio.ipa.storageLocation": {
+                        "type": "string",
+                        "description": "The location where IPA files are moved when added to your library.",
+                        "pattern": "^([/~].*)?$",
+                        "patternErrorMessage": "Must be a fully-qualified, valid directory path"
+                    },
+                    "tweakstudio.ipa.organizeByDate": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Organize IPAs into date-based subfolders (e.g., 2026/Jan 12) when adding them to your library."
                     }
                 }
             }

@@ -1,4 +1,108 @@
 [
+    // Core Document Management //
+    {
+        "command": "tweakstudio.open",
+        "title": "Open Binary in Disassembler",
+        "icon": "$(folder-opened)"
+    },
+    {
+        "command": "hopper.open",
+        "title": "Open in Hopper"
+    },
+    {
+        "command": "ida.open",
+        "title": "Open in IDA Pro"
+    },
+    {
+        "command": "tweakstudio.sim-binary.open",
+        "title": "Open Simulator Binary"
+    },
+    {
+        "command": "hopper.open-test",
+        "title": "Hopper: Open Test Binary"
+    },
+    {
+        "command": "ida.open-test",
+        "title": "IDA: Open Test Binary"
+    },
+    {
+        "command": "tweakstudio.close-document",
+        "title": "Close Document",
+        "icon": "$(close)"
+    },
+    {
+        "command": "tweakstudio.delete-document",
+        "title": "Delete Document",
+        "icon": "$(trash)"
+    },
+    {
+        "command": "tweakstudio.save-document",
+        "title": "Save Document",
+        "icon": "$(save)"
+    },
+    {
+        "command": "tweakstudio.save-as-document",
+        "title": "Save Document As…",
+        "icon": "$(save-as)"
+    },
+    {
+        "command": "tweakstudio.activate-document",
+        "title": "Activate Document"
+    },
+
+    // Pseudocode //
+    {
+        "command": "tweakstudio.clean-pseudocode",
+        "title": "Clean Pseudocode"
+    },
+    {
+        "command": "tweakstudio.refresh-pseudocode",
+        "title": "Refresh Pseudocode"
+    },
+
+    // IDA Commands //
+    {
+        "command": "ida.rename",
+        "title": "IDA: Rename Symbol/Variable"
+    },
+    {
+        "command": "ida.add-comment",
+        "title": "IDA: Add Comment"
+    },
+    {
+        "command": "ida.clear-comment",
+        "title": "IDA: Clear Comment"
+    },
+    {
+        "command": "ida.add-varg",
+        "title": "IDA: Add Variable Argument"
+    },
+    {
+        "command": "ida.del-varg",
+        "title": "IDA: Delete Variable Argument"
+    },
+    {
+        "command": "ida.list-xrefs",
+        "title": "IDA: List Cross References"
+    },
+
+    // View Refresh Commands //
+    {
+        "command": "tweakstudio.refresh-procs",
+        "title": "Refresh Procedures",
+        "icon": "$(refresh)"
+    },
+    {
+        "command": "tweakstudio.refresh-selectors",
+        "title": "Refresh Selectors",
+        "icon": "$(refresh)"
+    },
+    {
+        "command": "tweakstudio.refresh-strings",
+        "title": "Refresh Strings",
+        "icon": "$(refresh)"
+    },
+
     // `xcode-select` stuff //
     {
         "command": "tweakstudio.xcode-select",
@@ -10,5 +114,31 @@
         "command": "tweakstudio.open-selected-files-in-text",
         "title": "Tweak Studio: Open Selected File(s)",
         "enablement": "resourceExtname != .swift"
+    },
+
+    // Tooling //
+    {
+        "command": "tweakstudio.convertPlist",
+        "title": "Change Plist Format"
+    },
+
+    // IPA Management //
+    {
+        "command": "tweakstudio.ipa.unpack",
+        "title": "Unpack IPA to .app Bundle",
+        "icon": "$(archive)",
+        "progress": "Unpacking IPA…"
+    },
+    {
+        "command": "tweakstudio.ipa.pack",
+        "title": "Pack .app Bundle to IPA",
+        "icon": "$(package)",
+        "progress": "Packing .app into IPA…"
+    },
+    {
+        "command": "tweakstudio.ipa.add",
+        "title": "Move IPA(s) to IPA Library",
+        "icon": "$(folder-library)",
+        "progress": "Moving IPA(s) to library…"
     }
 ]
