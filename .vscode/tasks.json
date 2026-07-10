@@ -5,28 +5,95 @@
 // ${fileDirname}: the current opened file's dirname
 // ${fileExtname}: the current opened file's extension
 // ${cwd}: the current working directory of the spawned process
-
-// A task runner that calls a custom npm script that compiles the extension.
 {
     "version": "2.0.0",
-    "command": "npm",
-    "type": "shell",
-    
-    "presentation": {
-        "echo": true,
-        "reveal": "silent",
-        "focus": false,
-        "panel": "shared",
-        "showReuseMessage": true,
-        "clear": false
-    },
-
-    // we run the custom script "compile" as defined in package.json
-    "args": ["run", "compile", "--loglevel", "silent"],
-
-    // The tsc compiler is started in watching mode
-    "isBackground": true,
-
-    // use the standard tsc in watch mode problem matcher to find compile problems in the output.
-    "problemMatcher": "$tsc-watch"
+    "tasks": [
+        {
+            "label": "watch compile",
+            "type": "npm",
+            "script": "watch",
+            // `webpack --watch` never exits. This background matcher tells VS Code when
+            // the *initial* build finishes ("webpack … compiled …") so a preLaunchTask
+            // can proceed while the watcher keeps running. NOTE: $tsc-watch does NOT
+            // match webpack's output, which is why the launcher hangs when it's used.
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "webpack",
+                "source": "webpack",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^(ERROR|WARNING) in (.+)$",
+                    "severity": 1,
+                    "file": 2,
+                    "message": 2
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "Compiler starting|Compilation starting",
+                    "endsPattern": "webpack [\\d.]+ compiled"
+                }
+            },
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared",
+                "showReuseMessage": true
+            }
+        },
+        {
+            "label": "build (production)",
+            "type": "npm",
+            "script": "package",
+            "problemMatcher": "$tsc",
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "package vsix",
+            "type": "shell",
+            "command": "npx",
+            "args": [
+                "--yes",
+                "@vscode/vsce",
+                "package",
+                "--out",
+                "tweak-studio.vsix"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "install extension",
+            "type": "shell",
+            "command": "code",
+            "args": [
+                "--install-extension",
+                "${workspaceFolder}/tweak-studio.vsix",
+                "--force"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "compile and install",
+            "dependsOn": [
+                "build (production)",
+                "package vsix",
+                "install extension"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        }
+    ]
 }

@@ -2,6 +2,7 @@
 
 'use strict';
 
+const webpack = require('webpack');
 const WebpackShellPlugin = require('webpack-shell-plugin-next');
 const path = require('path');
 
@@ -35,7 +36,8 @@ const extensionConfig = {
         exclude: /node_modules/,
         use: [
           {
-            loader: 'ts-loader'
+            loader: 'ts-loader',
+            options: { instance: 'extension' },
           }
         ]
       }
@@ -61,4 +63,42 @@ const extensionConfig = {
   ]
 };
 
-module.exports = [ extensionConfig ];
+/** @type WebpackConfig */
+const webviewConfig = {
+  target: 'web',
+  mode: 'none',
+  entry: './src/webview/index.tsx',
+  output: {
+    path: path.resolve(__dirname, 'dist'),
+    filename: 'webview.js',
+  },
+  resolve: {
+    extensions: ['.tsx', '.ts', '.js'],
+  },
+  module: {
+    rules: [
+      {
+        test: /\.tsx?$/,
+        exclude: /node_modules/,
+        use: {
+          loader: 'babel-loader',
+          options: {
+            presets: [
+              ['@babel/preset-env', { targets: 'defaults' }],
+              ['@babel/preset-react', { runtime: 'automatic' }],
+              '@babel/preset-typescript',
+            ],
+          },
+        },
+      },
+    ],
+  },
+  devtool: 'nosources-source-map',
+  plugins: [
+    new webpack.DefinePlugin({
+      'process.env.NODE_ENV': JSON.stringify('development'),
+    }),
+  ],
+};
+
+module.exports = [extensionConfig, webviewConfig];

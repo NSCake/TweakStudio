@@ -60,8 +60,23 @@
                     "group": "7_modification"
                 },
                 {
+                    "command": "tweakstudio.explorer.copyItemToFolder",
+                    "when": "explorerResourceIsFolder",
+                    "group": "7_modification"
+                },
+                {
                     "command": "tweakstudio.ipa.pack",
                     "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.app.generateStrings",
+                    "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.explorer.analyzeMachODeps",
+                    "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .framework)",
                     "group": "7_modification"
                 },
                 {
@@ -226,6 +241,23 @@
                 "title": "Change Plist Format"
             },
             {
+                "command": "tweakstudio.explorer.copyItemToFolder",
+                "title": "Copy Item to Folder…",
+                "icon": "$(copy)"
+            },
+            {
+                "command": "tweakstudio.explorer.analyzeMachODeps",
+                "title": "Analyze Mach-O Dependencies",
+                "icon": "$(type-hierarchy)",
+                "progress": "Analyzing Mach-O dependencies…"
+            },
+            {
+                "command": "tweakstudio.app.generateStrings",
+                "title": "Generate .strings Files",
+                "icon": "$(search)",
+                "progress": "Generating .strings files…"
+            },
+            {
                 "command": "tweakstudio.ipa.unpack",
                 "title": "Unpack IPA to .app Bundle",
                 "icon": "$(archive)",
@@ -242,6 +274,10 @@
                 "title": "Move IPA(s) to IPA Library",
                 "icon": "$(folder-library)",
                 "progress": "Moving IPA(s) to library…"
+            },
+            {
+                "command": "tweakstudio.workspace.excludeHeavyDirectories",
+                "title": "Tweak Studio: Exclude Heavy Directories…"
             }
         ],
         "keybindings": [
@@ -320,6 +356,50 @@
                         "type": "boolean",
                         "default": true,
                         "description": "Organize IPAs into date-based subfolders (e.g., 2026/Jan 12) when adding them to your library."
+                    },
+                    "tweakstudio.machoDeps.formats": {
+                        "type": "array",
+                        "default": [
+                            "mermaid"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "dot",
+                                "mermaid",
+                                "png"
+                            ],
+                            "enumDescriptions": [
+                                "Graphviz DOT source (.dot), opened as text.",
+                                "Mermaid diagram in a Markdown file (.md), shown in the Markdown preview.",
+                                "Rendered PNG image (.png). Requires Graphviz (`brew install graphviz`)."
+                            ]
+                        },
+                        "uniqueItems": true,
+                        "markdownDescription": "Which graph format(s) to generate when analyzing Mach-O dependencies. Each selected format is written to the temp folder; the `png` format requires [Graphviz](https://graphviz.org)."
+                    },
+                    "tweakstudio.machoDeps.direction": {
+                        "type": "string",
+                        "default": "LR",
+                        "enum": [
+                            "LR",
+                            "TB"
+                        ],
+                        "enumDescriptions": [
+                            "Left to right",
+                            "Top to bottom"
+                        ],
+                        "description": "Layout direction for the dependency graph."
+                    },
+                    "tweakstudio.machoDeps.includeSystemFrameworks": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Include system/external frameworks as leaf nodes in the graph. When off, only dependencies inside the bundle are shown."
+                    },
+                    "tweakstudio.machoDeps.openAfterGenerate": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Open (or preview) the generated dependency graph after analysis."
                     }
                 }
             }
@@ -336,22 +416,33 @@
         "prepare": "node contributes-init.js"
     },
     "devDependencies": {
+        "@babel/core": "^7.29.0",
+        "@babel/preset-env": "^7.29.2",
+        "@babel/preset-react": "^7.28.5",
+        "@babel/preset-typescript": "^7.28.5",
         "@types/express": "^5.0.5",
         "@types/mocha": "^8.2.1",
         "@types/node": "^24.10.1",
         "@types/node-fetch": "^2.6.13",
+        "@types/react": "^19.2.14",
+        "@types/react-dom": "^19.2.3",
         "@types/vscode": "^1.53.0",
+        "babel-loader": "^10.1.1",
         "mocha": "^8.3.0",
         "ts-loader": "^9.5.4",
         "typescript": "^5.9.3",
+        "vitest": "^4.1.10",
         "vscode-test": "^1.5.1",
         "webpack": "^5.104.1",
         "webpack-cli": "^6.0.1",
         "webpack-shell-plugin-next": "^2.3.3"
     },
     "dependencies": {
+        "@vscode/webview-ui-toolkit": "^1.4.0",
         "express": "^5.1.0",
         "lazy-get-decorator": "^2.2.0",
-        "node-fetch": "^2.6.1"
+        "node-fetch": "^2.6.1",
+        "react": "^19.2.5",
+        "react-dom": "^19.2.5"
     }
 }

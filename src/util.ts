@@ -7,6 +7,7 @@
 //
 
 import * as vscode from 'vscode';
+import * as fs from 'fs';
 import path from 'path';
 import { QuickPick, QuickPickItem, QuickPickOptions, Uri, window, workspace } from 'vscode';
 import { exec, execSync } from 'child_process';
@@ -372,5 +373,139 @@ export class Util {
         execSync('mkdir -p /var/tmp/tweakstudio');
         const prefixUUID = randomUUID().split('-')[0];
         return path.join('/var/tmp/tweakstudio', `${prefixUUID}-${file}`);
+    }
+
+    /** Execute a shell command with the given arguments */
+    static async shell(command: string, args: string[]): Promise<void> {
+        return new Promise((resolve, reject) => {
+            const { spawn } = require('child_process');
+            const proc = spawn(command, args);
+
+            let stderr = '';
+
+            proc.stderr.on('data', (data: Buffer) => {
+                stderr += data.toString();
+            });
+
+            proc.on('close', (code: number) => {
+                if (code === 0) {
+                    resolve();
+                } else {
+                    reject(new Error(stderr || `Command failed with exit code ${code}`));
+                }
+            });
+
+            proc.on('error', (err: Error) => {
+                reject(err);
+            });
+        });
+    }
+
+    /**
+     * Unified file picker that can offer the active editor, a clipboard path,
+     * and/or a file-picker dialog as sources. All sources are filtered by extension.
+     *
+     * At least one source must be enabled. If only one candidate is found and
+     * filePicker is false, that candidate is returned directly without showing a QuickPick.
+     */
+    static async chooseFile(options?: {
+        /** Lowercase extensions without the dot, e.g. ['txt', 'md']. Omit to allow any. */
+        extensions?: string[];
+        /** Offer the active text editor's file as an option. Default false. */
+        allowActiveEditor?: boolean;
+        /** Offer a file path found on the clipboard as an option. Default false. */
+        allowClipboard?: boolean;
+        /** Include a "Browse…" file-picker option. Default true. */
+        filePicker?: boolean;
+        /** Title shown on the QuickPick. */
+        title?: string;
+    }): Promise<Uri | undefined> {
+        const exts = options?.extensions;
+        const allowPicker = options?.filePicker !== false;
+
+        const matchesExt = (filePath: string) => {
+            if (!exts || exts.length === 0) return true;
+            const ext = path.extname(filePath).replace(/^\./, '').toLowerCase();
+            return exts.includes(ext);
+        };
+
+        type Candidate = { label: string; detail: string; uri: Uri };
+        const candidates: Candidate[] = [];
+
+        if (options?.allowActiveEditor) {
+            const editorUri = window.activeTextEditor?.document.uri;
+            if (editorUri && editorUri.scheme === 'file' && matchesExt(editorUri.fsPath)) {
+                candidates.push({
+                    label: `$(file) ${path.basename(editorUri.fsPath)}`,
+                    detail: editorUri.fsPath,
+                    uri: editorUri,
+                });
+            }
+        }
+
+        if (options?.allowClipboard) {
+            const clip = (await vscode.env.clipboard.readText()).trim();
+            if (clip && fs.existsSync(clip) && matchesExt(clip)) {
+                candidates.push({
+                    label: `$(clippy) ${path.basename(clip)}`,
+                    detail: clip,
+                    uri: Uri.file(clip),
+                });
+            }
+        }
+
+        // If there's exactly one candidate and no picker, return it directly
+        if (candidates.length === 1 && !allowPicker) {
+            return candidates[0].uri;
+        }
+
+        // If there are no candidates and no picker, nothing to offer
+        if (candidates.length === 0 && !allowPicker) {
+            return undefined;
+        }
+
+        // If there are no candidates, skip the QuickPick and go straight to the picker
+        if (candidates.length === 0) {
+            return Util.showFilePicker(exts, options?.title);
+        }
+
+        const browseItem = { label: '$(folder-opened) Browse…', detail: '', uri: undefined as unknown as Uri };
+        const items = allowPicker ? [...candidates, browseItem] : candidates;
+
+        const choice = await window.showQuickPick(items, {
+            title: options?.title,
+            placeHolder: 'Choose a file',
+        });
+
+        if (!choice) return undefined;
+        if (choice === browseItem) return Util.showFilePicker(exts, options?.title);
+        return choice.uri;
+    }
+
+    private static async showFilePicker(extensions?: string[], title?: string): Promise<Uri | undefined> {
+        const filters: Record<string, string[]> = {};
+        if (extensions && extensions.length > 0) {
+            filters['Files'] = extensions;
+        } else {
+            filters['All Files'] = ['*'];
+        }
+        const result = await window.showOpenDialog({
+            canSelectFiles: true,
+            canSelectFolders: false,
+            canSelectMany: false,
+            filters,
+            title,
+        });
+        return result?.[0];
+    }
+
+    /** Remove macOS quarantine attribute from a file or directory */
+    static async removeQuarantine(path: string): Promise<void> {
+        try {
+            await this.shell('xattr', ['-dr', 'com.apple.quarantine', path]);
+        } catch (error: any) {
+            // Silently ignore errors - the file may not have quarantine attributes
+            // or xattr command may fail for other non-critical reasons
+        }
     }
 }

@@ -50,9 +50,13 @@ export abstract class BinaryCommand {
         inPATH?: string,
     };
 
+    /** Shell environment variable assignments to prepend to every command, e.g. `'PYTHONPATH=.'` */
+    protected get envPrefix(): string { return ''; }
+
     protected get taskRunnerOptions(): TaskCommandRunnerOptions {
         return {
             workspaceFolder: this.workspace,
+            cwd: this.cwd,
             // taskName: this.commandName,
             alwaysRunNew: true,
             rejectOnError: true,
@@ -86,6 +90,11 @@ export abstract class BinaryCommand {
 
     protected get workspaceRoot(): string | undefined {
         return this.workspace?.uri.fsPath;
+    }
+
+    /** The working directory for command execution. Defaults to `workspaceRoot`. */
+    protected get cwd(): string | undefined {
+        return this.workspaceRoot;
     }
 
     /** Asserts that the binary exists in the specified location */
@@ -132,7 +141,7 @@ export abstract class BinaryCommand {
      * @param promise A promise that takes the output of the command upon completion
      */
     private execInWorkspace(rawCommand: string, promise: PromsieCallback<string>): ChildProcess {
-        const options = { cwd: this.workspaceRoot };
+        const options = { cwd: this.cwd };
         return exec(rawCommand, options, (error, stdout, _stderr) => {
             if (error) {
                 // Used to truncate; for now, we send long errors to the output channel
@@ -159,21 +168,23 @@ export abstract class BinaryCommand {
      */
     private spawnDetachedInWorkspace(rawCommand: string, promise: PromsieCallback<string>): ChildProcess {
         const options: SpawnOptions = {
-            // Self-explanatory
-            cwd: this.workspaceRoot,
+            cwd: this.cwd,
             // Spawn detached from the current process group so that
             // the new process's PID acts as the process group ID,
             // which can be used to terminate all new child processes
             detached: true,
-            // Enables passing all args as a single string
-            shell: true,
+            // shell: false so that bash receives rawCommand as a literal -c argument
+            // without an extra /bin/sh -c wrapping layer (which would break single-quote escaping)
+            shell: false,
             // Inherit env
             env: process.env,
         };
 
-        // Spawn new detachced shell process
-        const spawnCmd = `bash -l -c "${rawCommand.replace(/"/g, '\\"')}"`;
-        const subprocess = spawn(spawnCmd, options);
+        // Spawn new detached login-shell process.
+        // Pass rawCommand as a literal -c argument (args array, shell: false) so that
+        // single-quoted values from shellQuote() are interpreted once by bash and not
+        // re-interpreted through an outer double-quote wrapping layer.
+        const subprocess = spawn('bash', ['-l', '-c', rawCommand], options);
         subprocess.unref();
 
         let stdoutData = '';
@@ -206,7 +217,10 @@ export abstract class BinaryCommand {
                 console.log('Process killed by signal');
                 promise.resolve('');
             } else { // Process exited with an unknown error code
-                promise.reject(new Error(`Process exited with code: ${code}\n${stderrData}`));
+                const err = new Error(`Process exited with code: ${code}\n${stderrData}`) as any;
+                err.stdout = stdoutData;
+                err.stderr = stderrData;
+                promise.reject(err);
             }
         });
 
@@ -227,7 +241,8 @@ export abstract class BinaryCommand {
         this.guardBinaryExists();
         this.guardHasWorkspaceRoot();
 
-        const fullCommand = `${this.binaryPath} ${command}`;
+        const prefix = this.envPrefix;
+        const fullCommand = prefix ? `${prefix} ${this.binaryPath} ${command}` : `${this.binaryPath} ${command}`;
 
         if (runAsTaskBehavior) {
             const options = this.taskRunnerOptions;
