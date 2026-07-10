@@ -113,7 +113,7 @@
         "command": "tweakstudio.jfrog-setup",
         "title": "Tweak Studio: JFrog Artifactory Setup"
     },
-    
+
     // Misc tooling stuff
     {
         "command": "tweakstudio.lint",
@@ -219,6 +219,27 @@
         "title": "Change Plist Format"
     },
 
+    // Explorer Utilities //
+    {
+        "command": "tweakstudio.explorer.copyItemToFolder",
+        "title": "Copy Item to Folder…",
+        "icon": "$(copy)"
+    },
+    {
+        "command": "tweakstudio.explorer.analyzeMachODeps",
+        "title": "Analyze Mach-O Dependencies",
+        "icon": "$(type-hierarchy)",
+        "progress": "Analyzing Mach-O dependencies…"
+    },
+
+    // .app Bundle Utilities //
+    {
+        "command": "tweakstudio.app.generateStrings",
+        "title": "Generate .strings Files",
+        "icon": "$(search)",
+        "progress": "Generating .strings files…"
+    },
+
     // IPA Management //
     {
         "command": "tweakstudio.ipa.unpack",
@@ -237,5 +258,11 @@
         "title": "Move IPA(s) to IPA Library",
         "icon": "$(folder-library)",
         "progress": "Moving IPA(s) to library…"
+    },
+
+    // Workspace utilities //
+    {
+        "command": "tweakstudio.workspace.excludeHeavyDirectories",
+        "title": "Tweak Studio: Exclude Heavy Directories…"
     }
 ]

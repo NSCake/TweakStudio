@@ -39,6 +39,9 @@ export class Commands {
      */
     static statusBarItems: vscode.StatusBarItem[] = [];
 
+    /** Set during activation; used by FormPanel and other features needing the extension context. */
+    static context: ExtensionContext;
+
     /** Errors and other output are written to this extension's output channel */
     public get outputChannel() {
         return Commands.outputChannel;
@@ -46,6 +49,7 @@ export class Commands {
 
     /** Called in extension.ts to register all commands; do not use */
     public static init(context: ExtensionContext) {
+        Commands.context = context;
         for (const [cmd, reg] of Object.entries(this.commandMap)) {
             context.subscriptions.push(commands.registerCommand(cmd, reg.finalInvocation));
         }

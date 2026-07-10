@@ -1,0 +1,13 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "jsx": "react-jsx",
+        "lib": ["ES2020", "DOM", "DOM.Iterable"],
+        "noEmit": false
+    },
+    "include": [
+        "src/webview/**/*",
+        "src/forms/form-types.ts",
+        "src/panels/exclude-message-types.ts"
+    ]
+}

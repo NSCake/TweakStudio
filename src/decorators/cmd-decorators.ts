@@ -64,7 +64,7 @@ export function cmd(name: string) {
         function buildCmdArgs(supplied: any[], token?: vscode.CancellationToken): CmdArgs {
             // Find first Uri in supplied args
             const uri = supplied.find(arg => arg instanceof Uri);
-            
+
             const namedArgs = { supplied, uri, token };
             const suppliedIsObject = supplied.length === 1 && Util.isObject(supplied[0]);
 
@@ -133,7 +133,7 @@ export function cmd(name: string) {
                 title: progress,
                 cancellable: options?.cancellable ?? false,
             }, async (progress, token) => {
-                return await impl({ ...args, token });
+                await impl({ ...args, token });
             });
         }
 

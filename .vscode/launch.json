@@ -13,7 +13,7 @@
             ],
             "sourceMaps": true,
             "outFiles": [ "${workspaceRoot}/dist/**/*.js" ],
-            "preLaunchTask": "npm",
+            "preLaunchTask": "watch compile",
             "skipFiles": [
                 "*.js",
                 "<node_internals>/*.js",
@@ -22,14 +22,15 @@
             ]
         },
         {
-            "name": "Launch Tests",
-            "type": "extensionHost",
+            "name": "Debug Tests (Vitest)",
+            "type": "node",
             "request": "launch",
-            "runtimeExecutable": "${execPath}",
-            "args": ["--extensionDevelopmentPath=${workspaceRoot}", "--extensionTestsPath=${workspaceRoot}/dist/test" ],
-            "sourceMaps": true,
-            "outFiles": [ "${workspaceRoot}/dist/**/*.js" ],
-            "preLaunchTask": "npm"
+            "autoAttachChildProcesses": true,
+            "skipFiles": [ "<node_internals>/**", "**/node_modules/**" ],
+            "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+            "args": [ "run" ],
+            "smartStep": true,
+            "console": "integratedTerminal"
         }
     ]
 }
