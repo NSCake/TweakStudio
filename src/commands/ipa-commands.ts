@@ -14,6 +14,7 @@ import * as os from 'os';
 import { Commands } from './commands-base';
 import { cmd, CmdArgs } from '../decorators/cmd-decorators';
 import { RecentsManager } from '../recents-manager';
+import { Util } from '../util';
 
 export class IPACommands extends Commands {
     private static readonly RECENTS_IPA_KEY = 'tweakstudio.recents.ipa';
@@ -29,6 +30,7 @@ export class IPACommands extends Commands {
 
         try {
             await this.extractIPA(ipaPath, appPath);
+            await Util.removeQuarantine(appPath);
             await RecentsManager.addRecent(IPACommands.RECENTS_IPA_KEY, ipaPath);
         } catch (error: any) {
             window.showErrorMessage(`Failed to unpack IPA: ${error.message}`);
@@ -133,7 +135,10 @@ export class IPACommands extends Commands {
 
         for (const sourceIpaUri of sourceIpaUris) {
             const sourceIpaPath = sourceIpaUri.fsPath;
-            const ipaFilename = path.basename(sourceIpaPath);
+            const ipaFilename = path.basename(sourceIpaPath)
+                .replace(/-repack/g, '') // Strip '-repack' to avoid confusion in library
+                .replace(/-[^.]+$/, ''); // Strip server suffix (from last hyphen to file extension)
+
             const destinationIpaPath = path.join(destinationDir, ipaFilename);
 
             // Check if file already exists at destination
@@ -190,7 +195,74 @@ export class IPACommands extends Commands {
         }
     }
 
+    @cmd('tweakstudio.app.generateStrings')
+    async generateStringsFiles(args: CmdArgs) {
+        const appPath = await this.getAppPath(args.uri);
+        if (!appPath) return;
+
+        const machoFiles = this.findMachOFiles(appPath);
+        if (machoFiles.length === 0) {
+            window.showInformationMessage('No Mach-O binaries found in .app bundle');
+            return;
+        }
+
+        for (const machoPath of machoFiles) {
+            const stringsPath = `${machoPath}.strings`;
+            await Util.shell('sh', ['-c', `strings '${machoPath}' > '${stringsPath}'`]);
+        }
+
+        window.showInformationMessage(`Generated ${machoFiles.length} .strings file(s)`);
+
+        // Focus search pane scoped to the .app folder, filtering to *.strings files
+        await vscode.commands.executeCommand('workbench.action.findInFiles', {
+            filesToInclude: `${appPath}/**/*.strings`,
+            triggerSearch: false,
+        });
+    }
+
+    private findMachOFiles(dir: string): string[] {
+        const results: string[] = [];
+
+        const isMachO = (filePath: string): boolean => {
+            try {
+                const buf = Buffer.alloc(4);
+                const fd = fs.openSync(filePath, 'r');
+                const bytesRead = fs.readSync(fd, buf, 0, 4, 0);
+                fs.closeSync(fd);
+                if (bytesRead < 4) return false;
+                const b0 = buf[0], b1 = buf[1], b2 = buf[2], b3 = buf[3];
+                return (
+                    (b0 === 0xCE && b1 === 0xFA && b2 === 0xED && b3 === 0xFE) || // MH_MAGIC 32-bit LE
+                    (b0 === 0xFE && b1 === 0xED && b2 === 0xFA && b3 === 0xCE) || // MH_CIGAM 32-bit BE
+                    (b0 === 0xCF && b1 === 0xFA && b2 === 0xED && b3 === 0xFE) || // MH_MAGIC_64 LE
+                    (b0 === 0xFE && b1 === 0xED && b2 === 0xFA && b3 === 0xCF) || // MH_CIGAM_64 BE
+                    (b0 === 0xCA && b1 === 0xFE && b2 === 0xBA && b3 === 0xBE) || // FAT_MAGIC
+                    (b0 === 0xBE && b1 === 0xBA && b2 === 0xFE && b3 === 0xCA)    // FAT_CIGAM
+                );
+            } catch {
+                return false;
+            }
+        };
+
+        const walk = (currentDir: string) => {
+            try {
+                for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+                    const fullPath = path.join(currentDir, entry.name);
+                    if (entry.isDirectory()) {
+                        walk(fullPath);
+                    } else if (entry.isFile() && isMachO(fullPath)) {
+                        results.push(fullPath);
+                    }
+                }
+            } catch { /* skip inaccessible dirs */ }
+        };
+
+        walk(dir);
+        return results;
+    }
+
     // Path resolution //
+
 
     private async getIPAPath(uri?: Uri): Promise<string | undefined> {
         const ipaUri = uri ?? await this.promptForIPAFile();
@@ -256,7 +328,7 @@ export class IPACommands extends Commands {
 
         // Remove existing item
         if (fs.statSync(targetPath).isDirectory()) {
-            await this.shell('rm', ['-rf', targetPath]);
+            await Util.shell('rm', ['-rf', targetPath]);
         } else {
             fs.unlinkSync(targetPath);
         }
@@ -272,9 +344,9 @@ export class IPACommands extends Commands {
         const tempDir = path.join(ipaDir, `.${ipaBasename}.tmp`);
 
         try {
-            await this.shell('unzip', ['-q', ipaPath, '-d', tempDir]);
+            await Util.shell('unzip', ['-q', ipaPath, '-d', tempDir]);
             const extractedAppPath = await this.findAppInPayload(tempDir);
-            await this.shell('mv', [extractedAppPath, appPath]);
+            await Util.shell('mv', [extractedAppPath, appPath]);
         } finally {
             this.cleanupTempDir(tempDir);
         }
@@ -307,8 +379,8 @@ export class IPACommands extends Commands {
 
         try {
             fs.mkdirSync(payloadDir, { recursive: true });
-            await this.shell('cp', ['-R', appPath, payloadDir]);
-            await this.shell('sh', ['-c', `cd "${tempDir}" && zip -qr "${ipaPath}" Payload`]);
+            await Util.shell('cp', ['-R', appPath, payloadDir]);
+            await Util.shell('sh', ['-c', `cd "${tempDir}" && zip -qr "${ipaPath}" Payload`]);
         } finally {
             this.cleanupTempDir(tempDir);
         }
@@ -485,31 +557,6 @@ export class IPACommands extends Commands {
             });
 
             quickPick.show();
-        });
-    }
-
-    private async shell(command: string, args: string[]): Promise<void> {
-        return new Promise((resolve, reject) => {
-            const { spawn } = require('child_process');
-            const proc = spawn(command, args);
-
-            let stderr = '';
-
-            proc.stderr.on('data', (data: Buffer) => {
-                stderr += data.toString();
-            });
-
-            proc.on('close', (code: number) => {
-                if (code === 0) {
-                    resolve();
-                } else {
-                    reject(new Error(stderr || `Command failed with exit code ${code}`));
-                }
-            });
-
-            proc.on('error', (err: Error) => {
-                reject(err);
-            });
         });
     }
 }
