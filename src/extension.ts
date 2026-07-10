@@ -1,7 +1,7 @@
 //
 //  extension.ts
 //  Tweak Studio
-//  
+//
 //  Created by Tanner Bennett on 2021-03-02
 //  Copyright © 2021 Tanner Bennett. All rights reserved.
 //
@@ -18,6 +18,8 @@ import { RepoCommands } from './commands/repo-commands';
 import { XcodeCommands } from './commands/xcode-commands';
 import { ToolingCommands } from './commands/tooling-commands';
 import { IPACommands } from './commands/ipa-commands';
+import { ExplorerCommands } from './commands/explorer-commands';
+import { FilesExcludeCommands } from './commands/files-exclude-commands';
 import { RecentsManager } from './recents-manager';
 
 function reloadSettings() {
@@ -37,6 +39,8 @@ const kCommandTypes: (new (...args: any[]) => any)[] = [
     ToolingCommands,
     XcodeCommands,
     IPACommands,
+    ExplorerCommands,
+    FilesExcludeCommands,
 ];
 
 // This method is called when your extension is activated
@@ -46,14 +50,14 @@ export function activate(context: vscode.ExtensionContext) {
     reloadSettings();
     // Observe settings changes
     workspace.onDidChangeConfiguration(reloadSettings);
-    
+
     // Initialize stuff
     RecentsManager.init(context);
     IdaBootstrap.extensionPath = context.extensionPath;
     HopperBootstrap.extensionPath = context.extensionPath;
     DocumentManager.shared.registerViews();
     DocumentManager.shared.registerDocumentProviders(context);
-    
+
     // Register static status bar items associated with commands
     for (const item of Commands.statusBarItems) {
         item.show();
@@ -69,7 +73,7 @@ export function activate(context: vscode.ExtensionContext) {
         const cmd: Commands = new ctor();
         Commands.commandsRegistry.push(cmd);
     }
-    
+
     // Invoke an example command, with named args
     // vscode.commands.executeCommand('tweakstudio.convertPlist', {
     //     uri: vscode.Uri.file('/path/to/plist'),
