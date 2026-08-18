@@ -22,6 +22,8 @@ import { ToolingCommands } from './commands/tooling-commands';
 import { IPACommands } from './commands/ipa-commands';
 import { ExplorerCommands } from './commands/explorer-commands';
 import { FilesExcludeCommands } from './commands/files-exclude-commands';
+import { LibraryCommands } from './commands/library-commands';
+import { LibraryProvider } from './views/library-provider';
 import { RecentsManager } from './recents-manager';
 
 function reloadSettings() {
@@ -44,6 +46,7 @@ const kCommandTypes: (new (...args: any[]) => any)[] = [
     IPACommands,
     ExplorerCommands,
     FilesExcludeCommands,
+    LibraryCommands,
 ];
 
 // This method is called when your extension is activated
@@ -60,6 +63,15 @@ export function activate(context: vscode.ExtensionContext) {
     HopperBootstrap.extensionPath = context.extensionPath;
     DocumentManager.shared.registerViews();
     DocumentManager.shared.registerDocumentProviders(context);
+
+    // IPA Library activity view
+    LibraryProvider.shared = new LibraryProvider();
+    context.subscriptions.push(
+        vscode.window.createTreeView('tweakstudio.library', {
+            treeDataProvider: LibraryProvider.shared,
+            showCollapseAll: true,
+        })
+    );
 
     // Register static status bar items associated with commands
     for (const item of Commands.statusBarItems) {

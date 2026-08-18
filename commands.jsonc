@@ -259,6 +259,29 @@
         "icon": "$(folder-library)",
         "progress": "Moving IPA(s) to library…"
     },
+    // IPA Library view //
+    {
+        "command": "tweakstudio.library.refresh",
+        "title": "Refresh IPA Library",
+        "icon": "$(refresh)"
+    },
+    {
+        "command": "tweakstudio.library.unpack",
+        "title": "Unpack IPA",
+        "icon": "$(archive)",
+        "progress": "Unpacking IPA…"
+    },
+    {
+        "command": "tweakstudio.library.showInfo",
+        "title": "Show App Info",
+        "icon": "$(info)",
+        "progress": "Gathering app info…"
+    },
+    {
+        "command": "tweakstudio.library.revealInFinder",
+        "title": "Reveal in Finder",
+        "icon": "$(folder-active)"
+    },
 
     // Workspace utilities //
     {
