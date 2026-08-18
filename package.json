@@ -29,6 +29,11 @@
                     "id": "tweakstudio",
                     "title": "Tweak Studio: Decompiler",
                     "icon": "media/dep.svg"
+                },
+                {
+                    "id": "tweakstudio-library",
+                    "title": "IPA Library",
+                    "icon": "$(library)"
                 }
             ]
         },
@@ -49,6 +54,12 @@
                 {
                     "id": "strings",
                     "name": "Strings"
+                }
+            ],
+            "tweakstudio-library": [
+                {
+                    "id": "tweakstudio.library",
+                    "name": "Apps"
                 }
             ]
         },
@@ -105,9 +116,29 @@
                     "command": "tweakstudio.refresh-strings",
                     "when": "view == strings",
                     "group": "navigation"
+                },
+                {
+                    "command": "tweakstudio.library.refresh",
+                    "when": "view == tweakstudio.library",
+                    "group": "navigation"
                 }
             ],
             "view/item/context": [
+                {
+                    "command": "tweakstudio.library.unpack",
+                    "when": "view == tweakstudio.library && viewItem == packedIpa",
+                    "group": "inline"
+                },
+                {
+                    "command": "tweakstudio.library.showInfo",
+                    "when": "view == tweakstudio.library && viewItem == unpackedApp",
+                    "group": "inline"
+                },
+                {
+                    "command": "tweakstudio.library.revealInFinder",
+                    "when": "view == tweakstudio.library && (viewItem == libraryFileExternal || viewItem == libraryFrameworkExternal)",
+                    "group": "inline"
+                },
                 {
                     "command": "tweakstudio.close-document",
                     "when": "view == open-documents",
@@ -274,6 +305,28 @@
                 "title": "Move IPA(s) to IPA Library",
                 "icon": "$(folder-library)",
                 "progress": "Moving IPA(s) to library…"
+            },
+            {
+                "command": "tweakstudio.library.refresh",
+                "title": "Refresh IPA Library",
+                "icon": "$(refresh)"
+            },
+            {
+                "command": "tweakstudio.library.unpack",
+                "title": "Unpack IPA",
+                "icon": "$(archive)",
+                "progress": "Unpacking IPA…"
+            },
+            {
+                "command": "tweakstudio.library.showInfo",
+                "title": "Show App Info",
+                "icon": "$(info)",
+                "progress": "Gathering app info…"
+            },
+            {
+                "command": "tweakstudio.library.revealInFinder",
+                "title": "Reveal in Finder",
+                "icon": "$(folder-active)"
             },
             {
                 "command": "tweakstudio.workspace.excludeHeavyDirectories",

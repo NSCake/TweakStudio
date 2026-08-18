@@ -94,22 +94,12 @@ export class IPACommands extends Commands {
         if (args.uri) {
             sourceIpaUris = [args.uri];
         } else {
-            const result = await window.showOpenDialog({
-                canSelectFiles: true,
-                canSelectFolders: false,
-                canSelectMany: true,
-                filters: {
-                    'IPA Files': ['ipa'],
-                    'All Files': ['*']
-                },
-                title: 'Select IPA file(s) to add to library'
-            });
-
-            if (!result || result.length === 0) {
+            const selected = await this.promptForIPAsToMove();
+            if (!selected || selected.length === 0) {
                 return; // User cancelled
             }
 
-            sourceIpaUris = result;
+            sourceIpaUris = selected;
         }
 
         // Determine destination directory based on organize-by-date setting
@@ -398,6 +388,130 @@ export class IPACommands extends Commands {
         const filename = path.basename(filePath);
         window.showInformationMessage(`Successfully ${action} to ${filename}`);
         await vscode.commands.executeCommand('revealFileInOS', Uri.file(filePath));
+    }
+
+    // Move-to-library IPA discovery //
+
+    /**
+     * Shows a quick-pick of IPAs found at the top level of the Desktop and
+     * Downloads folders, ordered so the one most likely to have been just
+     * downloaded, moved, or modified appears first. A title-bar button lets
+     * the user browse the filesystem for an IPA instead. Supports selecting
+     * multiple IPAs at once.
+     */
+    private async promptForIPAsToMove(): Promise<Uri[] | undefined> {
+        return new Promise<Uri[] | undefined>((resolve) => {
+            const quickPick = window.createQuickPick<vscode.QuickPickItem>();
+            quickPick.title = 'Move IPA(s) to IPA Library';
+            quickPick.placeholder = 'Select IPA(s) from your Desktop or Downloads, or browse for one…';
+            quickPick.canSelectMany = true;
+            quickPick.matchOnDescription = true;
+
+            const browseButton: vscode.QuickInputButton = {
+                iconPath: new vscode.ThemeIcon('folder-opened'),
+                tooltip: 'Browse for IPA…'
+            };
+            quickPick.buttons = [browseButton];
+
+            quickPick.items = this.discoverRecentIPAs().map(ipa => ({
+                label: path.basename(ipa.path),
+                description: `${ipa.source} · ${this.formatRelativeTime(ipa.recency)}`,
+                detail: ipa.path,
+            }));
+
+            // Guards resolving with `undefined` from onDidHide once we've
+            // committed to browsing, since the dialog result arrives later.
+            let didBrowse = false;
+
+            quickPick.onDidTriggerButton((button) => {
+                if (button !== browseButton) return;
+                didBrowse = true;
+                quickPick.hide();
+                this.browseForIPAs().then(resolve);
+            });
+
+            quickPick.onDidAccept(() => {
+                const uris = quickPick.selectedItems
+                    .filter(item => item.detail)
+                    .map(item => Uri.file(item.detail!));
+                quickPick.hide();
+                resolve(uris.length > 0 ? uris : undefined);
+            });
+
+            quickPick.onDidHide(() => {
+                quickPick.dispose();
+                if (!didBrowse) resolve(undefined);
+            });
+
+            quickPick.show();
+        });
+    }
+
+    /**
+     * Enumerates `.ipa` files at the top level (non-recursive) of the Desktop
+     * and Downloads folders, newest-interaction first. "Interaction" is the
+     * most recent of the file's content-modification, metadata-change (e.g. a
+     * move/rename), and creation times, so a freshly downloaded or just-moved
+     * IPA floats to the top.
+     */
+    private discoverRecentIPAs(): { path: string; source: string; recency: number }[] {
+        const sources = [
+            { dir: path.join(os.homedir(), 'Desktop'), source: 'Desktop' },
+            { dir: path.join(os.homedir(), 'Downloads'), source: 'Downloads' },
+        ];
+
+        const results: { path: string; source: string; recency: number }[] = [];
+
+        for (const { dir, source } of sources) {
+            let entries: fs.Dirent[];
+            try {
+                entries = fs.readdirSync(dir, { withFileTypes: true });
+            } catch {
+                continue; // Folder missing or inaccessible
+            }
+
+            for (const entry of entries) {
+                if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.ipa')) continue;
+
+                const fullPath = path.join(dir, entry.name);
+                try {
+                    const stat = fs.statSync(fullPath);
+                    const recency = Math.max(stat.mtimeMs, stat.ctimeMs, stat.birthtimeMs);
+                    results.push({ path: fullPath, source, recency });
+                } catch { /* skip unreadable files */ }
+            }
+        }
+
+        results.sort((a, b) => b.recency - a.recency);
+        return results;
+    }
+
+    private async browseForIPAs(): Promise<Uri[] | undefined> {
+        const result = await window.showOpenDialog({
+            canSelectFiles: true,
+            canSelectFolders: false,
+            canSelectMany: true,
+            filters: {
+                'IPA Files': ['ipa'],
+                'All Files': ['*']
+            },
+            title: 'Select IPA file(s) to add to library'
+        });
+
+        return result && result.length > 0 ? result : undefined;
+    }
+
+    private formatRelativeTime(epochMs: number): string {
+        const seconds = Math.max(0, Math.floor((Date.now() - epochMs) / 1000));
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+
+        if (days > 30) return new Date(epochMs).toLocaleDateString();
+        if (days >= 1) return `${days} day${days === 1 ? '' : 's'} ago`;
+        if (hours >= 1) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+        if (minutes >= 1) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+        return 'just now';
     }
 
     private async promptForIPAFile(): Promise<Uri | undefined> {
