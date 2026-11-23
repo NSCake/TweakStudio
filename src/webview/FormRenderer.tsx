@@ -18,27 +18,7 @@ import {
     VSCodeTextField,
 } from '@vscode/webview-ui-toolkit/react';
 import { FormDef, FormFieldDef, FieldOption, FieldOptionGroup } from '../forms/form-types';
-
-function validateField(field: FormFieldDef, value: string): string | null {
-    if (!field.validation || value.length === 0) return null;
-    for (const rule of field.validation) {
-        if (rule.length) {
-            const { min, max } = rule.length;
-            if (min !== undefined && value.length < min) {
-                return rule.message ?? (max !== undefined
-                    ? `Must be between ${min} and ${max} characters`
-                    : `Must be at least ${min} characters`);
-            }
-            if (max !== undefined && value.length > max) {
-                return rule.message ?? `Must be at most ${max} characters`;
-            }
-        }
-        if (rule.pattern !== undefined && !new RegExp(rule.pattern).test(value)) {
-            return rule.message ?? 'Invalid format';
-        }
-    }
-    return null;
-}
+import { validateFieldValue, validateFormValues } from '../forms/form-validation';
 
 interface Props {
     form: FormDef;
@@ -64,7 +44,7 @@ export function FormRenderer({ form, initialValues, isRunning, runError, pythonE
         setValues(prev => ({ ...prev, [key]: value }));
         const field = form.fields.find(f => f.key === key);
         if (field && typeof value === 'string') {
-            setErrors(prev => ({ ...prev, [key]: validateField(field, value) }));
+            setErrors(prev => ({ ...prev, [key]: validateFieldValue(field, value) }));
         }
     }
 
@@ -78,15 +58,10 @@ export function FormRenderer({ form, initialValues, isRunning, runError, pythonE
         });
     }
 
-    const canSubmit = useMemo(() => {
-        for (const f of form.fields) {
-            const val = values[f.key];
-            if (f.required && (typeof val === 'string' && val.length === 0)) return false;
-            if (f.minItems !== undefined && Array.isArray(val) && val.length < f.minItems) return false;
-            if (errors[f.key]) return false;
-        }
-        return true;
-    }, [form.fields, values, errors]);
+    const canSubmit = useMemo(
+        () => Object.keys(validateFormValues(form.fields, values)).length === 0,
+        [form.fields, values],
+    );
 
     function handleSubmit() {
         onSubmit({ ...values });
