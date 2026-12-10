@@ -10,13 +10,11 @@ import * as vscode from 'vscode';
 import { TreeItem, TreeItemCollapsibleState, ThemeIcon, Uri, EventEmitter, Event } from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import { gatherAppTreeInfo, listFrameworks, findPrivacyManifests, AppTreeInfo } from '../commands/lib/app-info';
 import {
-    gatherApkTreeInfo, kUnpackedApkSuffix, ApkTreeInfo, ApkComponent,
+    gatherApkTreeInfo, ApkTreeInfo, ApkComponent,
 } from '../commands/lib/apk-info';
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { kMonths, Platform, libraryLocation, libraryEntriesIn, subdirs } from '../commands/lib/library';
 
 type NodeKind =
     | 'message'
@@ -32,15 +30,6 @@ type NodeKind =
     | 'manifest'
     | 'kv'
     | 'group';
-
-/** Which mobile platform an entry in the library belongs to. */
-export type Platform = 'ios' | 'android';
-
-/** The archive extension and unpacked-directory suffix for each platform. */
-const PLATFORMS: { platform: Platform; archiveExt: string; unpackedExt: string; label: string }[] = [
-    { platform: 'ios', archiveExt: '.ipa', unpackedExt: '.app', label: 'IPA' },
-    { platform: 'android', archiveExt: '.apk', unpackedExt: kUnpackedApkSuffix, label: 'APK' },
-];
 
 /** A single node in the App Library tree. */
 export class LibraryNode extends TreeItem {
@@ -105,7 +94,7 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
     /** True when the library root is not inside any open workspace folder. Memoized. */
     private libraryIsExternal(): boolean {
         if (this._libraryIsExternal === undefined) {
-            const location = this.libraryLocation();
+            const location = libraryLocation();
             this._libraryIsExternal = !location || !vscode.workspace.getWorkspaceFolder(Uri.file(location));
         }
         return this._libraryIsExternal;
@@ -135,16 +124,8 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
 
     // Library root //
 
-    /** Resolve and validate the configured library location. */
-    private libraryLocation(): string | undefined {
-        let location = vscode.workspace.getConfiguration('tweakstudio.ipa').get<string>('storageLocation');
-        if (!location) return undefined;
-        if (location.startsWith('~')) location = path.join(os.homedir(), location.slice(1));
-        return location;
-    }
-
     private rootChildren(): LibraryNode[] {
-        const location = this.libraryLocation();
+        const location = libraryLocation();
         if (!location || !fs.existsSync(location)) {
             const message = new LibraryNode(
                 'message',
@@ -161,7 +142,7 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         }
 
         // Year folders (e.g. "2026"), newest first.
-        const years = this.subdirs(location)
+        const years = subdirs(location)
             .filter(name => /^\d{4}$/.test(name))
             .sort((a, b) => Number(b) - Number(a));
 
@@ -181,13 +162,13 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
     private monthChildren(yearPath: string): LibraryNode[] {
         // Day folders are "Mon Day" (e.g. "Jul 24"); synthesize a month level.
         const present = new Set<string>();
-        for (const name of this.subdirs(yearPath)) {
+        for (const name of subdirs(yearPath)) {
             const month = name.split(' ')[0];
-            if (MONTHS.includes(month)) present.add(month);
+            if (kMonths.includes(month)) present.add(month);
         }
 
         return [...present]
-            .sort((a, b) => MONTHS.indexOf(b) - MONTHS.indexOf(a))
+            .sort((a, b) => kMonths.indexOf(b) - kMonths.indexOf(a))
             .map(month => {
                 const node = new LibraryNode('month', month, TreeItemCollapsibleState.Collapsed, yearPath);
                 node.iconPath = new ThemeIcon('folder');
@@ -198,7 +179,7 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
     // Month → Day //
 
     private dayChildren(yearPath: string, month: string): LibraryNode[] {
-        const dayFolders = this.subdirs(yearPath)
+        const dayFolders = subdirs(yearPath)
             .filter(name => name.split(' ')[0] === month)
             .sort((a, b) => (Number(b.split(' ')[1]) || 0) - (Number(a.split(' ')[1]) || 0));
 
@@ -212,40 +193,7 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
     // Day → Apps //
 
     private appChildren(dayPath: string): LibraryNode[] {
-        let entries: fs.Dirent[];
-        try {
-            entries = fs.readdirSync(dayPath, { withFileTypes: true });
-        } catch {
-            return [];
-        }
-
-        // Group each archive with its unpacked form, keyed by platform and
-        // base name so an IPA and an APK of the same app stay separate rows.
-        interface Entry { platform: Platform; label: string; base: string; archive?: string; unpacked?: string }
-        const bases = new Map<string, Entry>();
-
-        const bucket = (platform: Platform, label: string, base: string) => {
-            const key = `${platform}:${base}`;
-            let b = bases.get(key);
-            if (!b) { b = { platform, label, base }; bases.set(key, b); }
-            return b;
-        };
-
-        for (const entry of entries) {
-            const name = entry.name.toLowerCase();
-            for (const { platform, archiveExt, unpackedExt, label } of PLATFORMS) {
-                if (entry.isFile() && name.endsWith(archiveExt)) {
-                    const base = entry.name.slice(0, -archiveExt.length);
-                    bucket(platform, label, base).archive = path.join(dayPath, entry.name);
-                } else if (entry.isDirectory() && name.endsWith(unpackedExt)) {
-                    const base = entry.name.slice(0, -unpackedExt.length);
-                    bucket(platform, label, base).unpacked = path.join(dayPath, entry.name);
-                }
-            }
-        }
-
-        return [...bases.values()]
-            .sort((a, b) => a.base.localeCompare(b.base) || a.label.localeCompare(b.label))
+        return libraryEntriesIn(dayPath)
             .map(entry => {
                 const unpacked = !!entry.unpacked;
                 const node = new LibraryNode(
@@ -321,11 +269,8 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
     // Unpacked APK → contents //
 
     /** The Android mirror of `iosAppContents`. */
-    private async apkContents(unpackedPath: string, archivePath?: string): Promise<LibraryNode[]> {
-        const [ti, contributed] = await Promise.all([
-            gatherApkTreeInfo(unpackedPath),
-            inspectorTreeRows({ platform: 'android', path: unpackedPath, archivePath }),
-        ]);
+    private async apkContents(unpackedPath: string): Promise<LibraryNode[]> {
+        const ti = await gatherApkTreeInfo(unpackedPath);
         const children: LibraryNode[] = [];
 
         // The manifest, expandable into the facts it carries.
@@ -339,8 +284,6 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         if (ti.decodedManifestPath) {
             children.push(this.fileNode('Decoded manifest', ti.decodedManifestPath, 'file-code'));
         }
-
-        children.push(...contributed.map(row => this.contributedNode(row)));
 
         // DEX bytecode
         if (ti.dexFiles.length) {
@@ -545,24 +488,6 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         return this.kvNode(label, display);
     }
 
-    /** Convert a row from another extension's app inspector into a node. */
-    private contributedNode(row: AppTreeRow): LibraryNode {
-        const children = row.children?.map(child => this.contributedNode(child)) ?? [];
-        let node: LibraryNode;
-        if (children.length) {
-            node = this.plistContainerNode('group', row.label, row.filePath);
-            node.childNodes = children;
-        } else if (row.filePath) {
-            node = this.fileNode(row.label, row.filePath, 'file');
-        } else {
-            node = row.description ? this.kvNode(row.label, row.description) : this.plainNode(row.label);
-        }
-        if (row.icon) node.iconPath = new ThemeIcon(row.icon);
-        if (row.description) node.description = row.description;
-        if (row.tooltip) node.tooltip = row.tooltip;
-        return node;
-    }
-
     private frameworkChildren(frameworksDir: string): LibraryNode[] {
         return listFrameworks(path.dirname(frameworksDir)).map(fwPath => {
             const name = path.basename(fwPath);
@@ -595,9 +520,9 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
      * the parsed info; the raw file is reachable via the Reveal-in-Finder
      * inline button when the library is outside the workspace.
      */
-    private plistContainerNode(kind: NodeKind, label: string, filePath: string | undefined, icon?: string): LibraryNode {
+    private plistContainerNode(kind: NodeKind, label: string, filePath: string | undefined, icon: string): LibraryNode {
         const node = new LibraryNode(kind, label, TreeItemCollapsibleState.Collapsed, filePath);
-        if (icon) node.iconPath = new ThemeIcon(icon);
+        node.iconPath = new ThemeIcon(icon);
         if (filePath) {
             node.resourceUri = Uri.file(filePath);
             node.tooltip = filePath;
@@ -636,5 +561,4 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
             arguments: [Uri.file(fsPath)],
         };
     }
-
 }

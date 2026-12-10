@@ -10,7 +10,6 @@ import * as vscode from 'vscode';
 import { Uri, window } from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import { Commands } from './commands-base';
 import { cmd, CmdArgs } from '../decorators/cmd-decorators';
 import { RecentsManager } from '../recents-manager';
@@ -21,6 +20,7 @@ import {
 import { findMachOFiles, findAndroidBinaries } from './lib/binary-scan';
 import { isUnpackedApk } from './lib/apk-info';
 import { LibraryProvider } from '../views/library-provider';
+import { libraryLocation, libraryDestinationDir, libraryArchiveName } from './lib/library';
 
 /** The archive types the library accepts. */
 const ARCHIVE_EXTENSIONS = ['.ipa', '.apk'];
@@ -34,11 +34,11 @@ export class IPACommands extends Commands {
         const ipaPath = await this.getIPAPath(args.uri);
         if (!ipaPath) return;
 
-        const appPath = this.getAppPathForIPA(ipaPath);
+        const appPath = IPACommands.appPathForIPA(ipaPath);
         if (!await confirmOverwrite(appPath)) return;
 
         try {
-            await this.extractIPA(ipaPath, appPath);
+            await IPACommands.extractIPA(ipaPath, appPath);
             await Util.removeQuarantine(appPath);
             await RecentsManager.addRecent(IPACommands.RECENTS_IPA_KEY, ipaPath);
         } catch (error: any) {
@@ -71,7 +71,7 @@ export class IPACommands extends Commands {
     async addArchive(args: CmdArgs) {
         // Get storage location from settings
         const config = vscode.workspace.getConfiguration('tweakstudio.ipa');
-        let storageLocation = config.get<string>('storageLocation');
+        const storageLocation = libraryLocation();
         const organizeByDate = config.get<boolean>('organizeByDate') ?? true;
 
         if (!storageLocation) {
@@ -84,11 +84,6 @@ export class IPACommands extends Commands {
                 await vscode.commands.executeCommand('workbench.action.openSettings', 'tweakstudio.ipa.storageLocation');
             }
             return;
-        }
-
-        // Expand tilde to home directory
-        if (storageLocation.startsWith('~')) {
-            storageLocation = path.join(os.homedir(), storageLocation.slice(1));
         }
 
         // Validate storage location exists
@@ -123,21 +118,8 @@ export class IPACommands extends Commands {
         }
 
         // Determine destination directory based on organize-by-date setting
-        let destinationDir = storageLocation;
-        if (organizeByDate) {
-            const now = new Date();
-            const year = now.getFullYear().toString();
-            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            const month = monthNames[now.getMonth()];
-            const day = now.getDate().toString();
-            const dateFolder = path.join(year, `${month} ${day}`);
-            destinationDir = path.join(storageLocation, dateFolder);
-
-            // Create date-based subfolder if it doesn't exist
-            if (!fs.existsSync(destinationDir)) {
-                fs.mkdirSync(destinationDir, { recursive: true });
-            }
-        }
+        const destinationDir = libraryDestinationDir(storageLocation, organizeByDate);
+        fs.mkdirSync(destinationDir, { recursive: true });
 
         // Process each archive
         const movedPaths: string[] = [];
@@ -145,9 +127,7 @@ export class IPACommands extends Commands {
 
         for (const sourceUri of sourceUris) {
             const sourcePath = sourceUri.fsPath;
-            const filename = path.basename(sourcePath)
-                .replace(/-repack/g, '') // Strip '-repack' to avoid confusion in library
-                .replace(/-[^.]+$/, ''); // Strip server suffix (from last hyphen to file extension)
+            const filename = libraryArchiveName(sourcePath);
 
             const destinationPath = path.join(destinationDir, filename);
 
@@ -291,7 +271,8 @@ export class IPACommands extends Commands {
         return this.getAppPath(uri);
     }
 
-    private getAppPathForIPA(ipaPath: string): string {
+    /** `Foo.ipa` → `Foo.app`, the bundle we extract into. */
+    static appPathForIPA(ipaPath: string): string {
         const ipaDir = path.dirname(ipaPath);
         const ipaBasename = path.basename(ipaPath, '.ipa');
         return path.join(ipaDir, `${ipaBasename}.app`);
@@ -305,21 +286,22 @@ export class IPACommands extends Commands {
 
     // IPA extraction //
 
-    private async extractIPA(ipaPath: string, appPath: string): Promise<void> {
+    /** Static so the chat tools can unpack without a command. */
+    static async extractIPA(ipaPath: string, appPath: string): Promise<void> {
         const ipaDir = path.dirname(ipaPath);
         const ipaBasename = path.basename(ipaPath, '.ipa');
         const tempDir = path.join(ipaDir, `.${ipaBasename}.tmp`);
 
         try {
             await Util.shell('unzip', ['-q', ipaPath, '-d', tempDir]);
-            const extractedAppPath = await this.findAppInPayload(tempDir);
+            const extractedAppPath = await IPACommands.findAppInPayload(tempDir);
             await Util.shell('mv', [extractedAppPath, appPath]);
         } finally {
             cleanupTempDir(tempDir);
         }
     }
 
-    private async findAppInPayload(tempDir: string): Promise<string> {
+    private static async findAppInPayload(tempDir: string): Promise<string> {
         const payloadDir = path.join(tempDir, 'Payload');
 
         if (!fs.existsSync(payloadDir)) {
