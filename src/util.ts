@@ -10,7 +10,6 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import path from 'path';
 import { QuickPick, QuickPickItem, QuickPickOptions, Uri, window, workspace } from 'vscode';
-import TweakStudioWorkspace from './workspace';
 import { exec, execSync } from 'child_process';
 import { randomUUID } from 'crypto';
 
@@ -267,64 +266,6 @@ export class Util {
         }
         
         return Promise.reject();
-    }
-
-    /** Parse the .github/CODEOWNERS file and return all nonempty, non-comment lines */
-    static async codeowners(): Promise<string[]> {
-        const cwd = TweakStudioWorkspace.workspaceRootOrThrows();
-        const codeownersAbsolutePath = path.join(cwd, '.github/CODEOWNERS');
-
-        try {
-            // Get the lines of the CODEOWNERS file from the current working directory
-            const codeownersFile = await workspace.fs.readFile(Uri.file(codeownersAbsolutePath));
-            const lines = codeownersFile.toString().split('\n').map(s => s.trim());
-
-            // Ignore comments and empty lines
-            const validLines = lines.filter(line => {
-                return !line.startsWith('#') && line.includes('/');
-            });
-
-            return validLines;
-        } catch (error) {
-            // Return empty array if CODEOWNERS doesn't exist
-            return [];
-        }
-    }
-
-    /** Convert a codeowner handle to a display name - stub for customization */
-    static displayNameFromCodeowner(codeownerHandle: string): string {
-        // Remove common prefixes
-        codeownerHandle = codeownerHandle.replace(/^@[^/]+\//, '');
-        // Convert dashes/underscores to spaces and title case
-        return codeownerHandle.split(/[-_]/).map(word =>
-            word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-        ).join(' ');
-    }
-
-    /**
-     * Given the lines of a CODEOWNERS file, return a list of codeowners for `relativePathOrError`.
-     * `relativePathOrError` can even be a full error message as long as it starts with a relative file path.
-     */
-    static codeownersForFile(codeownerLines: string[], relativePathOrError: string): string[] {
-        if (!relativePathOrError.includes('/')) {
-            throw new Error('Input does not contain a path');
-        }
-
-        // Add a leading / if it's missing
-        if (!relativePathOrError.startsWith('/')) {
-            relativePathOrError = '/' + relativePathOrError;
-        }
-
-        // Find the line(s) whose path this file is under
-        const matches = codeownerLines.filter(line => {
-            const components = line.split(' ');
-            const path = components[0];
-            return relativePathOrError.startsWith(path);
-        });
-
-        // Pull the list of codeowners out of each matching line and flatten them
-        const codeowners = matches.map(line => line.split(' ').slice(1));
-        return Array.from(new Set(codeowners.flat())).sort();
     }
 
     /** Get a URI for a file in the workspace root */

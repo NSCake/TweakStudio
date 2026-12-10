@@ -308,18 +308,6 @@
                 "title": "Tweak Studio: Change Active Xcode Version (xcode-select -s)"
             },
             {
-                "command": "tweakstudio.breakdown-problems-by-owner",
-                "title": "Tweak Studio: Breakdown Build Problems by Codeowner"
-            },
-            {
-                "command": "tweakstudio.jira-csv-from-problems-file",
-                "title": "Tweak Studio: Generate CSV JIRA Tickets from Problems JSON"
-            },
-            {
-                "command": "tweakstudio.jira-csv-from-text",
-                "title": "Tweak Studio: Generate CSV JIRA Tickets from Text"
-            },
-            {
                 "command": "tweakstudio.views.open-target",
                 "title": "Open",
                 "enablement": "viewItem =~ /(module|app)-target/ && !listMultiSelection",
@@ -349,15 +337,6 @@
                 "title": "Tweak Studio: Refresh Targets",
                 "icon": "$(refresh)",
                 "progress": "Reloading targets"
-            },
-            {
-                "command": "tweakstudio.editor-codeowners",
-                "title": "Tweak Studio: Show Codeowners of File"
-            },
-            {
-                "command": "tweakstudio.explorer.codeowners",
-                "title": "Show Codeowners",
-                "icon": "$(person)"
             },
             {
                 "command": "tweakstudio.open-selected-files-in-text",

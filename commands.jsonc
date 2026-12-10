@@ -139,20 +139,6 @@
         "title": "Tweak Studio: Change Active Xcode Version (xcode-select -s)"
     },
 
-    // Problems //
-    {
-        "command": "tweakstudio.breakdown-problems-by-owner",
-        "title": "Tweak Studio: Breakdown Build Problems by Codeowner"
-    },
-    {
-        "command": "tweakstudio.jira-csv-from-problems-file",
-        "title": "Tweak Studio: Generate CSV JIRA Tickets from Problems JSON"
-    },
-    {
-        "command": "tweakstudio.jira-csv-from-text",
-        "title": "Tweak Studio: Generate CSV JIRA Tickets from Text"
-    },
-
     // Tree view actions //
     {
         "command": "tweakstudio.views.open-target",
@@ -187,15 +173,6 @@
     },
 
     // Codebase Utilities //
-    {
-        "command": "tweakstudio.editor-codeowners",
-        "title": "Tweak Studio: Show Codeowners of File"
-    },
-    { // Explorer context menu item; hidden from the command palette
-        "command": "tweakstudio.explorer.codeowners",
-        "title": "Show Codeowners",
-        "icon": "$(person)"
-    },
     {
         "command": "tweakstudio.open-selected-files-in-text",
         "title": "Tweak Studio: Open Selected File(s)",
