@@ -35,6 +35,15 @@ export class Commands extends CommandsBase {
         return commands.executeCommand(cmd.command, ...(cmd.arguments ?? []));
     }
 
+    async showPseudocodeFor(ida: IDAClient, target: string | number, name = String(target)) {
+        const ref = await ida.locate(target);
+        if (ref) {
+            commands.executeCommand(ref.action.command, ...(ref.action.arguments ?? []));
+        } else {
+            window.showErrorMessage(`Could not find a function at ${name}`);
+        }
+    }
+
     // Open a new document/database/binary in Hopper or IDA
     @cmd('tweakstudio.open')
     async openAnything(args?: CmdArgs) {
@@ -212,6 +221,52 @@ export class Commands extends CommandsBase {
                 this.showXrefPicker(refs);
             } else {
                 window.showInformationMessage(`There are no cross references to ${token.data.name}`);
+            }
+        });
+    }
+
+    // Set the type of a variable/symbol in pseudocode
+    @cmd('ida.set-type')
+    idaSetType() {
+        DocumentManager.tryPerformEditorAction<IDAClient>('ida', async (ida, pos) => {
+            const token: IDATokenInfo = await ida.getTokenInfoAtPosition(pos);
+            if (!ida.canPerformActionOnToken(EditorAction.setType, token.type)) return;
+
+            const type = await window.showInputBox({
+                prompt: `Set type of ${token.data.name}`, value: token.data.type
+            });
+            if (!type) return;
+
+            const success = token.type == IDATokenType.variable
+                ? await ida.setLvarType(pos.funcAddr, token.data.lvar, type)
+                : await ida.setSymbolType(token.data.obj_ea, type);
+
+            if (success) {
+                DocumentManager.shared.fireActiveURIDidChange();
+            } else {
+                window.showErrorMessage(`Could not set the type of ${token.data.name} to '${type}'`);
+            }
+        });
+    }
+
+    // Jump to the pseudocode for an address or name
+    @cmd('ida.jump-to-address')
+    idaJumpToAddress() {
+        DocumentManager.tryPerformEditorAction<IDAClient>('ida', async (ida) => {
+            const target = await window.showInputBox({ prompt: 'Jump to address or name' });
+            if (target) {
+                this.showPseudocodeFor(ida, target);
+            }
+        });
+    }
+
+    // Jump to the pseudocode of the function under the cursor
+    @cmd('ida.jump-to-function')
+    idaJumpToFunction() {
+        DocumentManager.tryPerformEditorAction<IDAClient>('ida', async (ida, pos) => {
+            const token: IDATokenInfo = await ida.getTokenInfoAtPosition(pos);
+            if (token.type == IDATokenType.symbol) {
+                this.showPseudocodeFor(ida, token.data.obj_ea, token.data.name);
             }
         });
     }

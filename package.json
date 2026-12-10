@@ -206,6 +206,10 @@
                     "when": "resourceScheme == ida"
                 },
                 {
+                    "command": "ida.set-type",
+                    "when": "resourceScheme == ida"
+                },
+                {
                     "command": "ida.add-comment",
                     "when": "resourceScheme == ida"
                 },
@@ -215,6 +219,14 @@
                 },
                 {
                     "command": "ida.list-xrefs",
+                    "when": "resourceScheme == ida"
+                },
+                {
+                    "command": "ida.jump-to-function",
+                    "when": "resourceScheme == ida"
+                },
+                {
+                    "command": "ida.jump-to-address",
                     "when": "resourceScheme == ida"
                 },
                 {
@@ -302,6 +314,10 @@
                 "title": "IDA: Rename Symbol/Variable"
             },
             {
+                "command": "ida.set-type",
+                "title": "IDA: Set Type of Symbol/Variable"
+            },
+            {
                 "command": "ida.add-comment",
                 "title": "IDA: Add Comment"
             },
@@ -312,6 +328,14 @@
             {
                 "command": "ida.list-xrefs",
                 "title": "IDA: List Cross References"
+            },
+            {
+                "command": "ida.jump-to-function",
+                "title": "IDA: Jump to Function at Cursor"
+            },
+            {
+                "command": "ida.jump-to-address",
+                "title": "IDA: Jump to Address"
             },
             {
                 "command": "tweakstudio.refresh-procs",
@@ -428,6 +452,11 @@
                 "when": "resourceScheme == ida && editorTextFocus"
             },
             {
+                "command": "ida.set-type",
+                "key": "y",
+                "when": "resourceScheme == ida && editorTextFocus"
+            },
+            {
                 "command": "ida.add-comment",
                 "key": "/",
                 "when": "resourceScheme == ida && editorTextFocus"
@@ -440,6 +469,16 @@
             {
                 "command": "ida.list-xrefs",
                 "key": "x",
+                "when": "resourceScheme == ida && editorTextFocus"
+            },
+            {
+                "command": "ida.jump-to-function",
+                "key": "enter",
+                "when": "resourceScheme == ida && editorTextFocus"
+            },
+            {
+                "command": "ida.jump-to-address",
+                "key": "g",
                 "when": "resourceScheme == ida && editorTextFocus"
             }
         ],

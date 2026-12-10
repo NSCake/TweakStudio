@@ -33,12 +33,18 @@ declare module 'vscode-command-kit' {
         'tweakstudio.refresh-pseudocode': true;
         /** IDA: Rename Symbol/Variable */
         'ida.rename': true;
+        /** IDA: Set Type of Symbol/Variable */
+        'ida.set-type': true;
         /** IDA: Add Comment */
         'ida.add-comment': true;
         /** IDA: Clear Comment */
         'ida.clear-comment': true;
         /** IDA: List Cross References */
         'ida.list-xrefs': true;
+        /** IDA: Jump to Function at Cursor */
+        'ida.jump-to-function': true;
+        /** IDA: Jump to Address */
+        'ida.jump-to-address': true;
         /** Refresh Procedures */
         'tweakstudio.refresh-procs': true;
         /** Refresh Selectors */

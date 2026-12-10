@@ -123,6 +123,15 @@
             }
         },
         {
+            "command": "ida.set-type",
+            "title": "IDA: Set Type of Symbol/Variable",
+            "palette": "resourceScheme == ida",
+            "keybindings": {
+                "key": "y",
+                "when": "resourceScheme == ida && editorTextFocus"
+            }
+        },
+        {
             "command": "ida.add-comment",
             "title": "IDA: Add Comment",
             "palette": "resourceScheme == ida",
@@ -146,6 +155,24 @@
             "palette": "resourceScheme == ida",
             "keybindings": {
                 "key": "x",
+                "when": "resourceScheme == ida && editorTextFocus"
+            }
+        },
+        {
+            "command": "ida.jump-to-function",
+            "title": "IDA: Jump to Function at Cursor",
+            "palette": "resourceScheme == ida",
+            "keybindings": {
+                "key": "enter",
+                "when": "resourceScheme == ida && editorTextFocus"
+            }
+        },
+        {
+            "command": "ida.jump-to-address",
+            "title": "IDA: Jump to Address",
+            "palette": "resourceScheme == ida",
+            "keybindings": {
+                "key": "g",
                 "when": "resourceScheme == ida && editorTextFocus"
             }
         },

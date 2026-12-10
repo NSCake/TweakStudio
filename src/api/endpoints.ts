@@ -15,6 +15,7 @@ enum Endpoint {
     listSelrefs = "/sel_xrefs",
     listXrefs = "/xrefs",
     symbolForAddress = "/symbolicate",
+    locate = "/locate",
 
     decompile = "/decompile",
     disassemble = "/disassemble",

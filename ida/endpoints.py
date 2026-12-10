@@ -205,6 +205,22 @@ class ListXrefs:
         return list(results.values())
 
 @Endpoint
+class LocateAddress:
+    PATH = "/locate"
+
+    @classmethod
+    def run(cls, target):
+        """Return snippet-like data for the pseudocode at an address or name, or None if not in a function"""
+        ea = target if isinstance(target, int) else ida.resolve_address(target)
+        func = get_func(ea)
+        if not func:
+            return None
+
+        _, data = ida.pscDataForAddress(ea)
+        # Fall back on the function's first line, like for its entry point
+        return data or ida.pscData(decompile(func.start_ea), ea, 0)
+
+@Endpoint
 class SymbolForAddress:
     PATH = "/symbolicate"
 
@@ -262,7 +278,8 @@ class ExprTypeUnderCursor:
         if idx:
             expr = cfunc.treeitems[idx].cexpr # type: cexpr_t
             obj_ea = expr.x.obj_ea if expr.op == cot_ref else expr.obj_ea
-            var = cfunc.lvars[expr.v.idx].name if expr.op == cot_var else None
+            lvar = cfunc.lvars[expr.v.idx] if expr.op == cot_var else None
+            var = lvar.name if lvar else None
             return {
                 'type': expr.op,
                 'citem': idx,
@@ -270,6 +287,7 @@ class ExprTypeUnderCursor:
                     'name': var if var else SymbolForAddress.run(obj_ea),
                     'lvar': expr.v.idx if var else -1,
                     'obj_ea': obj_ea,
+                    'type': lvar.type().dstr() if lvar else (get_type(obj_ea) or expr.type.dstr()),
                 }
             }
 
@@ -345,6 +363,11 @@ class PerformEditorAction:
             # Uses of a local variable; xrefs to symbols come from ListXrefs
             cfunc = decompile(args['funcAddr']) # type: cfuncptr_t
             return ida.pscDataForLvarUses(cfunc, args['idx'])
+
+        elif action == EditorAction.setType:
+            if 'address' in args:
+                return ida.set_global_type(args['address'], args['type'])
+            return ida.set_lvar_type(args['funcAddr'], args['idx'], args['type'])
 
         else:
             return False

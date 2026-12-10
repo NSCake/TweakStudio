@@ -10,6 +10,8 @@ interface IDATokenInfoData {
     obj_ea: number,
     lvar: number,
     name: string | undefined,
+    /** The C type of the variable or symbol */
+    type: string,
 }
 
 export class IDATokenInfo {

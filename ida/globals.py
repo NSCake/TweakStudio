@@ -14,6 +14,7 @@ class EditorAction(IntEnum):
     listXrefs = 3,
     addComment = 4,
     clearComment = 5,
+    setType = 6,
 
 _wantsShutdown = False
 

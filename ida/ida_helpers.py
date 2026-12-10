@@ -10,6 +10,7 @@ import itertools
 import types
 
 import FIDL.decompiler_utils as du
+import ida_typeinf
 from ida_hexrays import *
 from idautils import *
 from idaapi import *
@@ -235,6 +236,57 @@ def pscDataForLvarUses(cfunc, idx):
                 uses[line] = pscData(cfunc, item.ea, line)
 
     return [uses[line] for line in sorted(uses)]
+
+def resolve_address(target):
+    # type:(str) -> int
+    """
+    Resolve a name, address or expression like IDA's "Jump to address" does,
+    or a name as pseudocode shows it: demangled, or without the leading underscore
+    of a C symbol. Returns BADADDR if it can't be resolved.
+    """
+    target = target.strip()
+    ea = get_name_ea_simple(target)
+    if ea == BADADDR:
+        ea = str2ea(target)
+    if ea is not None and ea != BADADDR:
+        return ea
+
+    for ea, name in Names():
+        if name == '_' + target or demangle_name(name, 8) == target:
+            return ea
+
+    return BADADDR
+
+def parse_type(decl):
+    # type:(str) -> tinfo_t
+    """Parse a C type or declaration, like `char *` or `int __fastcall f(int)`; returns None if invalid."""
+    tif = tinfo_t()
+    if ida_typeinf.parse_decl(tif, None, decl.strip().rstrip(';') + ';', PT_SIL) is None:
+        return None
+    return tif
+
+def set_lvar_type(funcAddr, idx, decl):
+    # type:(int, int, str) -> bool
+    """Set the type of the local variable with the given index from a C declaration."""
+    tif = parse_type(decl)
+    if tif is None:
+        return False
+
+    info = lvar_saved_info_t()
+    info.ll = decompile(funcAddr).lvars[idx]
+    info.type = tif
+    return modify_user_lvar_info(funcAddr, MLI_TYPE, info)
+
+def set_global_type(ea, decl):
+    # type:(int, str) -> bool
+    """Set the type of a function or global variable from a C declaration."""
+    tif = parse_type(decl)
+    if tif is None or not apply_tinfo(ea, tif, TINFO_DEFINITE):
+        return False
+
+    # Any function using this symbol may decompile differently now
+    clear_cached_cfuncs()
+    return True
 
 # Sark extensions #
 

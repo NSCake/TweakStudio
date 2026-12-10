@@ -38,6 +38,7 @@ export enum EditorAction {
     listXrefs,
     addComment,
     clearComment,
+    setType,
 }
 
 /**
@@ -247,6 +248,7 @@ abstract class APIClient {
             case EditorAction.listXrefs: return type == IDATokenType.symbol || type == IDATokenType.variable;
             case EditorAction.addComment: return true;
             case EditorAction.clearComment: return true;
+            case EditorAction.setType: return type == IDATokenType.symbol || type == IDATokenType.variable;
         }
         return false;
     }
@@ -303,6 +305,35 @@ export class IDAClient extends APIClient {
         return this.post<XrefData[]>(Endpoint.editorAction, { action: EditorAction.listXrefs, args: {
             funcAddr: funcAddr, idx: idx
         }}).then(this.decodeXrefs);
+    }
+
+    /**
+     * Set the type of a local variable in the given function with the given index
+     * from a C declaration, like `char *`. Resolves to false if the type is invalid.
+     */
+    setLvarType(funcAddr: number, idx: number, type: string): Promise<boolean> {
+        return this.post(Endpoint.editorAction, { action: EditorAction.setType, args: {
+            funcAddr: funcAddr, idx: idx, type: type
+        }});
+    }
+
+    /**
+     * Set the type of a function or global variable from a C declaration,
+     * like `int __fastcall f(int)`. Resolves to false if the type is invalid.
+     */
+    setSymbolType(address: number, type: string): Promise<boolean> {
+        return this.post(Endpoint.editorAction, { action: EditorAction.setType, args: {
+            address: address, type: type
+        }});
+    }
+
+    /**
+     * Find the line of pseudocode for an address, or for a name or expression like
+     * IDA's "Jump to address" takes. Resolves to undefined if it isn't in a function.
+     */
+    locate(target: string | number): Promise<Xref | undefined> {
+        return this.post<XrefData | null>(Endpoint.locate, { target: target })
+            .then(data => data ? this.decodeXrefs([data])[0] : undefined);
     }
 }
 
