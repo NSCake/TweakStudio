@@ -15,6 +15,7 @@ import {
     gatherApkTreeInfo, ApkTreeInfo, ApkComponent,
 } from '../commands/lib/apk-info';
 import { kMonths, Platform, libraryLocation, libraryEntriesIn, subdirs } from '../commands/lib/library';
+import { AppTreeRow, inspectorTreeRows, onDidChangeAppInspectors } from '../extension-api';
 
 type NodeKind =
     | 'message'
@@ -80,6 +81,7 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         vscode.workspace.onDidChangeConfiguration(e => {
             if (e.affectsConfiguration('tweakstudio.ipa.storageLocation')) this.invalidateAndRefresh();
         });
+        onDidChangeAppInspectors(() => this.refresh());
     }
 
     refresh(): void {
@@ -221,12 +223,15 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         if (!appPath) return [];
 
         return appNode.platform === 'android'
-            ? this.apkContents(appPath)
-            : this.iosAppContents(appPath);
+            ? this.apkContents(appPath, appNode.archivePath)
+            : this.iosAppContents(appPath, appNode.archivePath);
     }
 
-    private async iosAppContents(appPath: string): Promise<LibraryNode[]> {
+    private async iosAppContents(appPath: string, archivePath?: string): Promise<LibraryNode[]> {
         const ti = await gatherAppTreeInfo(appPath);
+        const contributed = await inspectorTreeRows({
+            platform: 'ios', path: appPath, archivePath, mainBinaryPath: ti.mainBinaryPath,
+        });
         const children: LibraryNode[] = [];
 
         // Main binary (leaf: click reveals it)
@@ -241,6 +246,8 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
             node.childNodes = this.buildInfoPlistChildren(ti);
             children.push(node);
         }
+
+        children.push(...contributed.map(row => this.contributedNode(row)));
 
         // Frameworks
         if (listFrameworks(appPath).length > 0) {
@@ -269,8 +276,11 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
     // Unpacked APK → contents //
 
     /** The Android mirror of `iosAppContents`. */
-    private async apkContents(unpackedPath: string): Promise<LibraryNode[]> {
-        const ti = await gatherApkTreeInfo(unpackedPath);
+    private async apkContents(unpackedPath: string, archivePath?: string): Promise<LibraryNode[]> {
+        const [ti, contributed] = await Promise.all([
+            gatherApkTreeInfo(unpackedPath),
+            inspectorTreeRows({ platform: 'android', path: unpackedPath, archivePath }),
+        ]);
         const children: LibraryNode[] = [];
 
         // The manifest, expandable into the facts it carries.
@@ -284,6 +294,8 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         if (ti.decodedManifestPath) {
             children.push(this.fileNode('Decoded manifest', ti.decodedManifestPath, 'file-code'));
         }
+
+        children.push(...contributed.map(row => this.contributedNode(row)));
 
         // DEX bytecode
         if (ti.dexFiles.length) {
@@ -488,6 +500,24 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         return this.kvNode(label, display);
     }
 
+    /** Convert a row from another extension's app inspector into a node. */
+    private contributedNode(row: AppTreeRow): LibraryNode {
+        const children = row.children?.map(child => this.contributedNode(child)) ?? [];
+        let node: LibraryNode;
+        if (children.length) {
+            node = this.plistContainerNode('group', row.label, row.filePath);
+            node.childNodes = children;
+        } else if (row.filePath) {
+            node = this.fileNode(row.label, row.filePath, 'file');
+        } else {
+            node = row.description ? this.kvNode(row.label, row.description) : this.plainNode(row.label);
+        }
+        if (row.icon) node.iconPath = new ThemeIcon(row.icon);
+        if (row.description) node.description = row.description;
+        if (row.tooltip) node.tooltip = row.tooltip;
+        return node;
+    }
+
     private frameworkChildren(frameworksDir: string): LibraryNode[] {
         return listFrameworks(path.dirname(frameworksDir)).map(fwPath => {
             const name = path.basename(fwPath);
@@ -520,9 +550,9 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
      * the parsed info; the raw file is reachable via the Reveal-in-Finder
      * inline button when the library is outside the workspace.
      */
-    private plistContainerNode(kind: NodeKind, label: string, filePath: string | undefined, icon: string): LibraryNode {
+    private plistContainerNode(kind: NodeKind, label: string, filePath: string | undefined, icon?: string): LibraryNode {
         const node = new LibraryNode(kind, label, TreeItemCollapsibleState.Collapsed, filePath);
-        node.iconPath = new ThemeIcon(icon);
+        if (icon) node.iconPath = new ThemeIcon(icon);
         if (filePath) {
             node.resourceUri = Uri.file(filePath);
             node.tooltip = filePath;

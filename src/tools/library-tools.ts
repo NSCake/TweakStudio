@@ -21,6 +21,7 @@ import { Util } from '../util';
 import { IPACommands } from '../commands/ipa-commands';
 import { APKCommands } from '../commands/apk-commands';
 import { LibraryProvider } from '../views/library-provider';
+import { inspectorInfoSections, notifyAppUnpacked } from '../extension-api';
 import { gatherAppInfo, renderAppInfoMarkdown } from '../commands/lib/app-info';
 import { gatherApkInfo, renderApkInfoMarkdown, kUnpackedApkSuffix } from '../commands/lib/apk-info';
 import {
@@ -76,12 +77,14 @@ async function unpackArchive(archivePath: string, overwrite: boolean): Promise<{
         fs.rmSync(unpacked, { recursive: true, force: true });
     }
 
-    if (platformForPath(archivePath) === 'android') {
+    const platform = platformForPath(archivePath) ?? 'ios';
+    if (platform === 'android') {
         await APKCommands.extractAPK(archivePath, unpacked);
     } else {
         await IPACommands.extractIPA(archivePath, unpacked);
     }
     await Util.removeQuarantine(unpacked);
+    notifyAppUnpacked({ platform, path: unpacked, archivePath });
     return { unpacked, alreadyUnpacked: false };
 }
 
@@ -256,10 +259,14 @@ class GetLibraryAppInfoTool implements LanguageModelTool<InfoInput> {
         let markdown: string;
         if (platform === 'android') {
             const info = await gatherApkInfo(unpacked, archive);
-            markdown = renderApkInfoMarkdown({ ...info, iconDataUri: undefined });
+            const sections = await inspectorInfoSections({ platform, path: unpacked, archivePath: archive });
+            markdown = renderApkInfoMarkdown({ ...info, iconDataUri: undefined }, sections);
         } else {
             const info = await gatherAppInfo(unpacked);
-            markdown = renderAppInfoMarkdown({ ...info, iconDataUri: undefined });
+            const sections = await inspectorInfoSections({
+                platform, path: unpacked, archivePath: archive, mainBinaryPath: info.mainBinaryPath,
+            });
+            markdown = renderAppInfoMarkdown({ ...info, iconDataUri: undefined }, sections);
         }
 
         const header = [`Unpacked: ${unpacked}`, archive && `Archive: ${archive}`].filter(Boolean).join('\n');
