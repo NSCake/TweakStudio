@@ -179,6 +179,48 @@
                     "when": "view == tweakstudio.library && (viewItem == libraryFileExternal || viewItem == libraryFrameworkExternal)",
                     "group": "inline"
                 }
+            ],
+            "commandPalette": [
+                {
+                    "command": "tweakstudio.close-document",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.delete-document",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.save-document",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.save-as-document",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.activate-document",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.explorer.copyItemToFolder",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.explorer.analyzeMachODeps",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.library.unpack",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.library.showInfo",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.library.revealInFinder",
+                    "when": "false"
+                }
             ]
         },
         "commands": [

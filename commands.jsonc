@@ -44,6 +44,7 @@
             "command": "tweakstudio.close-document",
             "title": "Close Document",
             "icon": "$(close)",
+            "palette": false,
             "menus": {
                 "view/item/context": {
                     "when": "view == open-documents",
@@ -55,6 +56,7 @@
             "command": "tweakstudio.delete-document",
             "title": "Delete Document",
             "icon": "$(trash)",
+            "palette": false,
             "menus": {
                 "view/item/context": {
                     "when": "view == open-documents",
@@ -66,6 +68,7 @@
             "command": "tweakstudio.save-document",
             "title": "Save Document",
             "icon": "$(save)",
+            "palette": false,
             "menus": {
                 "view/item/context": {
                     "when": "view == open-documents",
@@ -77,6 +80,7 @@
             "command": "tweakstudio.save-as-document",
             "title": "Save Document As…",
             "icon": "$(save-as)",
+            "palette": false,
             "menus": {
                 "view/item/context": {
                     "when": "view == open-documents",
@@ -86,7 +90,8 @@
         },
         {
             "command": "tweakstudio.activate-document",
-            "title": "Activate Document"
+            "title": "Activate Document",
+            "palette": false
         },
 
         // Pseudocode //
@@ -222,6 +227,7 @@
             "command": "tweakstudio.explorer.copyItemToFolder",
             "title": "Copy Item to Folder…",
             "icon": "$(copy)",
+            "palette": false,
             "menus": {
                 "explorer/context": {
                     "when": "explorerResourceIsFolder",
@@ -233,6 +239,7 @@
             "command": "tweakstudio.explorer.analyzeMachODeps",
             "title": "Analyze Mach-O Dependencies",
             "icon": "$(type-hierarchy)",
+            "palette": false,
             "menus": {
                 "explorer/context": {
                     "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .framework)",
@@ -340,6 +347,7 @@
             "command": "tweakstudio.library.unpack",
             "title": "Unpack IPA/APK",
             "icon": "$(archive)",
+            "palette": false,
             "menus": {
                 "view/item/context": {
                     "when": "view == tweakstudio.library && viewItem == packedArchive",
@@ -351,6 +359,7 @@
             "command": "tweakstudio.library.showInfo",
             "title": "Show App Info",
             "icon": "$(info)",
+            "palette": false,
             "menus": {
                 "view/item/context": {
                     "when": "view == tweakstudio.library && viewItem == unpackedApp",
@@ -362,6 +371,7 @@
             "command": "tweakstudio.library.revealInFinder",
             "title": "Reveal in Finder",
             "icon": "$(folder-active)",
+            "palette": false,
             "menus": {
                 "view/item/context": {
                     "when": "view == tweakstudio.library && (viewItem == libraryFileExternal || viewItem == libraryFrameworkExternal)",
