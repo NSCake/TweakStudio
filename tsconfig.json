@@ -10,17 +10,18 @@
 		"esModuleInterop": true,
 		"allowSyntheticDefaultImports": true,
 		"noImplicitAny": false,
-		
+
 		"sourceMap": true,
 		"rootDir": ".",
 		"strict": true,
-		
+		"skipLibCheck": true,
+
 		"experimentalDecorators": true,
         "emitDecoratorMetadata": true,
-		
+
 		"noImplicitReturns": true,
 		"noFallthroughCasesInSwitch": true,
-		
+
 		"ignoreDeprecations": "5.0"
 	},
     "exclude": [

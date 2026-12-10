@@ -1,0 +1,3 @@
+[lint]
+# Whitespace hygiene only for the IDA/Hopper helper scripts.
+select = ["W291", "W292", "W293"]
