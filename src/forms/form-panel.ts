@@ -7,7 +7,7 @@
 //
 
 import * as vscode from 'vscode';
-import { Commands } from '../commands/commands-base';
+import { Commands } from 'vscode-command-kit';
 import { Form } from './form-common';
 import { ExtToWebviewMessage, FieldValidationError, WebviewToExtMessage } from './form-types';
 

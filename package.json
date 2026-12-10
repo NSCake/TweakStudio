@@ -66,18 +66,8 @@
         "menus": {
             "explorer/context": [
                 {
-                    "command": "tweakstudio.ipa.unpack",
-                    "when": "resourceExtname == .ipa",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.apk.unpack",
-                    "when": "resourceExtname == .apk",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.ipa.add",
-                    "when": "resourceExtname == .ipa || resourceExtname == .apk",
+                    "command": "tweakstudio.convertPlist",
+                    "when": "resourceExtname == .plist",
                     "group": "7_modification"
                 },
                 {
@@ -86,8 +76,33 @@
                     "group": "7_modification"
                 },
                 {
+                    "command": "tweakstudio.explorer.analyzeMachODeps",
+                    "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .framework)",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.app.generateStrings",
+                    "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .unpacked)",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.ipa.unpack",
+                    "when": "resourceExtname == .ipa",
+                    "group": "7_modification"
+                },
+                {
                     "command": "tweakstudio.ipa.pack",
                     "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.ipa.add",
+                    "when": "resourceExtname == .ipa || resourceExtname == .apk",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.apk.unpack",
+                    "when": "resourceExtname == .apk",
                     "group": "7_modification"
                 },
                 {
@@ -98,21 +113,6 @@
                 {
                     "command": "tweakstudio.apk.decodeManifest",
                     "when": "explorerResourceIsFolder && resourceExtname == .unpacked",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.app.generateStrings",
-                    "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .unpacked)",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.explorer.analyzeMachODeps",
-                    "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .framework)",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.convertPlist",
-                    "when": "resourceExtname == .plist",
                     "group": "7_modification"
                 }
             ],
@@ -145,22 +145,12 @@
             ],
             "view/item/context": [
                 {
-                    "command": "tweakstudio.library.unpack",
-                    "when": "view == tweakstudio.library && viewItem == packedArchive",
-                    "group": "inline"
-                },
-                {
-                    "command": "tweakstudio.library.showInfo",
-                    "when": "view == tweakstudio.library && viewItem == unpackedApp",
-                    "group": "inline"
-                },
-                {
-                    "command": "tweakstudio.library.revealInFinder",
-                    "when": "view == tweakstudio.library && (viewItem == libraryFileExternal || viewItem == libraryFrameworkExternal)",
-                    "group": "inline"
-                },
-                {
                     "command": "tweakstudio.close-document",
+                    "when": "view == open-documents",
+                    "group": "inline"
+                },
+                {
+                    "command": "tweakstudio.delete-document",
                     "when": "view == open-documents",
                     "group": "inline"
                 },
@@ -175,8 +165,18 @@
                     "group": "inline"
                 },
                 {
-                    "command": "tweakstudio.delete-document",
-                    "when": "view == open-documents",
+                    "command": "tweakstudio.library.unpack",
+                    "when": "view == tweakstudio.library && viewItem == packedArchive",
+                    "group": "inline"
+                },
+                {
+                    "command": "tweakstudio.library.showInfo",
+                    "when": "view == tweakstudio.library && viewItem == unpackedApp",
+                    "group": "inline"
+                },
+                {
+                    "command": "tweakstudio.library.revealInFinder",
+                    "when": "view == tweakstudio.library && (viewItem == libraryFileExternal || viewItem == libraryFrameworkExternal)",
                     "group": "inline"
                 }
             ]
@@ -299,50 +299,42 @@
             {
                 "command": "tweakstudio.explorer.analyzeMachODeps",
                 "title": "Analyze Mach-O Dependencies",
-                "icon": "$(type-hierarchy)",
-                "progress": "Analyzing Mach-O dependencies…"
+                "icon": "$(type-hierarchy)"
             },
             {
                 "command": "tweakstudio.app.generateStrings",
                 "title": "Generate .strings Files",
-                "icon": "$(search)",
-                "progress": "Generating .strings files…"
+                "icon": "$(search)"
             },
             {
                 "command": "tweakstudio.ipa.unpack",
                 "title": "Unpack IPA to .app Bundle",
-                "icon": "$(archive)",
-                "progress": "Unpacking IPA…"
+                "icon": "$(archive)"
             },
             {
                 "command": "tweakstudio.ipa.pack",
                 "title": "Pack .app Bundle to IPA",
-                "icon": "$(package)",
-                "progress": "Packing .app into IPA…"
+                "icon": "$(package)"
             },
             {
                 "command": "tweakstudio.ipa.add",
                 "title": "Move IPA/APK(s) to App Library",
-                "icon": "$(folder-library)",
-                "progress": "Moving IPA/APK(s) to library…"
+                "icon": "$(folder-library)"
             },
             {
                 "command": "tweakstudio.apk.unpack",
                 "title": "Unpack APK",
-                "icon": "$(archive)",
-                "progress": "Unpacking APK…"
+                "icon": "$(archive)"
             },
             {
                 "command": "tweakstudio.apk.pack",
                 "title": "Pack Unpacked APK",
-                "icon": "$(package)",
-                "progress": "Packing APK…"
+                "icon": "$(package)"
             },
             {
                 "command": "tweakstudio.apk.decodeManifest",
                 "title": "Decode AndroidManifest.xml",
-                "icon": "$(file-code)",
-                "progress": "Decoding AndroidManifest.xml…"
+                "icon": "$(file-code)"
             },
             {
                 "command": "tweakstudio.library.refresh",
@@ -352,14 +344,12 @@
             {
                 "command": "tweakstudio.library.unpack",
                 "title": "Unpack IPA/APK",
-                "icon": "$(archive)",
-                "progress": "Unpacking…"
+                "icon": "$(archive)"
             },
             {
                 "command": "tweakstudio.library.showInfo",
                 "title": "Show App Info",
-                "icon": "$(info)",
-                "progress": "Gathering app info…"
+                "icon": "$(info)"
             },
             {
                 "command": "tweakstudio.library.revealInFinder",
@@ -380,11 +370,6 @@
             {
                 "command": "tweakstudio.refresh-pseudocode",
                 "key": "l",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.list-xrefs",
-                "key": "x",
                 "when": "resourceScheme == ida && editorTextFocus"
             },
             {
@@ -410,6 +395,11 @@
             {
                 "command": "ida.del-varg",
                 "key": "-",
+                "when": "resourceScheme == ida && editorTextFocus"
+            },
+            {
+                "command": "ida.list-xrefs",
+                "key": "x",
                 "when": "resourceScheme == ida && editorTextFocus"
             }
         ],
@@ -652,10 +642,10 @@
         "watch": "webpack --watch",
         "package": "webpack --mode production --devtool hidden-source-map",
         "watch-tests": "npx vitest -w",
-        "lint": "eslint && uvx ruff check",
+        "lint": "eslint && command-kit check && uvx ruff check",
         "lint:fix": "eslint --fix && uvx ruff check --fix",
         "test": "vitest run",
-        "prepare": "node contributes-init.js"
+        "prepare": "command-kit sync"
     },
     "devDependencies": {
         "@babel/core": "^7.29.0",
@@ -677,10 +667,10 @@
         "typescript": "^5.9.3",
         "typescript-eslint": "^8.75.0",
         "vitest": "^4.1.10",
+        "vscode-command-kit": "^0.1.0",
         "vscode-test": "^1.5.1",
         "webpack": "^5.104.1",
-        "webpack-cli": "^6.0.1",
-        "webpack-shell-plugin-next": "^2.3.3"
+        "webpack-cli": "^6.0.1"
     },
     "dependencies": {
         "@vscode/webview-ui-toolkit": "^1.4.0",

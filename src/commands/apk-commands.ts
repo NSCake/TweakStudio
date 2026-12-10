@@ -10,8 +10,7 @@ import * as vscode from 'vscode';
 import { Uri, window } from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { Commands } from './commands-base';
-import { cmd, CmdArgs } from '../decorators/cmd-decorators';
+import { Commands, cmd, CmdArgs } from 'vscode-command-kit';
 import { RecentsManager } from '../recents-manager';
 import { Util } from '../util';
 import {
@@ -24,7 +23,7 @@ export class APKCommands extends Commands {
     static readonly RECENTS_APK_KEY = 'tweakstudio.recents.apk';
     private static readonly RECENTS_UNPACKED_KEY = 'tweakstudio.recents.unpackedApk';
 
-    @cmd('tweakstudio.apk.unpack')
+    @cmd('tweakstudio.apk.unpack', { progress: 'Unpacking APK…' })
     async unpackAPK(args: CmdArgs) {
         const apkPath = await this.getAPKPath(args.uri);
         if (!apkPath) return;
@@ -42,7 +41,7 @@ export class APKCommands extends Commands {
         }
     }
 
-    @cmd('tweakstudio.apk.pack')
+    @cmd('tweakstudio.apk.pack', { progress: 'Packing APK…' })
     async packAPK(args: CmdArgs) {
         const unpackedPath = await this.getUnpackedPath(args.uri);
         if (!unpackedPath) return;
@@ -62,7 +61,7 @@ export class APKCommands extends Commands {
         }
     }
 
-    @cmd('tweakstudio.apk.decodeManifest')
+    @cmd('tweakstudio.apk.decodeManifest', { progress: 'Decoding AndroidManifest.xml…' })
     async decodeManifestCommand(args: CmdArgs) {
         const unpackedPath = await this.getUnpackedPath(args.uri);
         if (!unpackedPath) return;

@@ -8,8 +8,7 @@
 
 import * as vscode from 'vscode';
 import { window, commands, Uri } from 'vscode';
-import { Commands } from './commands-base';
-import { cmd, CmdArgs } from '../decorators/cmd-decorators';
+import { Commands, cmd, CmdArgs } from 'vscode-command-kit';
 import { LibraryNode, LibraryProvider } from '../views/library-provider';
 import { gatherAppInfo, writeAppInfoDoc } from './lib/app-info';
 import { gatherApkInfo, writeApkInfoDoc } from './lib/apk-info';
@@ -22,7 +21,7 @@ export class LibraryCommands extends Commands {
         LibraryProvider.shared?.refresh();
     }
 
-    @cmd('tweakstudio.library.unpack')
+    @cmd('tweakstudio.library.unpack', { progress: 'Unpacking…' })
     async unpack(args: CmdArgs) {
         const node = args.supplied[0] as LibraryNode | undefined;
         const archivePath = node?.archivePath;
@@ -46,7 +45,7 @@ export class LibraryCommands extends Commands {
         await commands.executeCommand('revealFileInOS', Uri.file(node.fsPath));
     }
 
-    @cmd('tweakstudio.library.showInfo')
+    @cmd('tweakstudio.library.showInfo', { progress: 'Gathering app info…' })
     async showInfo(args: CmdArgs) {
         const node = args.supplied[0] as LibraryNode | undefined;
         const appPath = node?.appPath;

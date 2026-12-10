@@ -7,7 +7,7 @@
 //
 
 import * as vscode from 'vscode';
-import { Commands } from '../commands/commands-base';
+import { Commands } from 'vscode-command-kit';
 import { buildWebviewHtml } from './webview-utils';
 import { applyExcludesToFolder } from './apply-excludes';
 import { ExcludeTreeExtToWebview, ExcludeWebviewToExt, FolderNodeDTO } from './exclude-message-types';

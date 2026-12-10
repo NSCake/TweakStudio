@@ -10,8 +10,7 @@ import * as vscode from 'vscode';
 import { Uri, window } from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { Commands } from './commands-base';
-import { cmd, CmdArgs } from '../decorators/cmd-decorators';
+import { Commands, cmd, CmdArgs } from 'vscode-command-kit';
 import { RecentsManager } from '../recents-manager';
 import { Util } from '../util';
 import {
@@ -30,7 +29,7 @@ export class IPACommands extends Commands {
     private static readonly RECENTS_IPA_KEY = 'tweakstudio.recents.ipa';
     private static readonly RECENTS_APP_KEY = 'tweakstudio.recents.app';
 
-    @cmd('tweakstudio.ipa.unpack')
+    @cmd('tweakstudio.ipa.unpack', { progress: 'Unpacking IPA…' })
     async unpackIPA(args: CmdArgs) {
         const ipaPath = await this.getIPAPath(args.uri);
         if (!ipaPath) return;
@@ -48,7 +47,7 @@ export class IPACommands extends Commands {
         }
     }
 
-    @cmd('tweakstudio.ipa.pack')
+    @cmd('tweakstudio.ipa.pack', { progress: 'Packing .app into IPA…' })
     async packIPA(args: CmdArgs) {
         const appPath = await this.getAppPath(args.uri);
         if (!appPath) return;
@@ -69,7 +68,7 @@ export class IPACommands extends Commands {
      * Move one or more IPAs/APKs into the app library, optionally filing them
      * under a date-based folder, then offer to unpack them.
      */
-    @cmd('tweakstudio.ipa.add')
+    @cmd('tweakstudio.ipa.add', { progress: 'Moving IPA/APK(s) to library…' })
     async addArchive(args: CmdArgs) {
         // Get storage location from settings
         const config = vscode.workspace.getConfiguration('tweakstudio.ipa');
@@ -196,7 +195,7 @@ export class IPACommands extends Commands {
      * iOS, native libraries and DEX bytecode for Android — then open search
      * scoped to the results.
      */
-    @cmd('tweakstudio.app.generateStrings')
+    @cmd('tweakstudio.app.generateStrings', { progress: 'Generating .strings files…' })
     async generateStringsFiles(args: CmdArgs) {
         const bundlePath = await this.getUnpackedBundlePath(args.uri);
         if (!bundlePath) return;

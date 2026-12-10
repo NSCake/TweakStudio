@@ -22,3 +22,11 @@ This extension contributes the following settings:
 ## Known Issues
 
 None
+
+## Development
+
+Commands are declared in [`commands.jsonc`](commands.jsonc), not in `package.json`, and handled by methods decorated with `@cmd('<command>')` in [`src/commands/`](src/commands). Both come from [vscode-command-kit](https://github.com/NSCake/vscode-command-kit); its schema (`node_modules/vscode-command-kit/schema/commands.schema.json`) documents every key in `commands.jsonc`.
+
+- `npm run compile` (or `watch`) syncs `commands.jsonc` to `package.json` and regenerates [`src/generated/commands.d.ts`](src/generated/commands.d.ts), which makes undeclared `@cmd` IDs a type error. `npx command-kit sync` does the same without building.
+- `npm run lint` fails if `package.json` is out of date with `commands.jsonc`.
+- When running from the debugger, declared commands without a handler are logged to the Tweak Studio output channel.

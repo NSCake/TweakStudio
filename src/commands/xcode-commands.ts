@@ -6,9 +6,8 @@
 import * as vscode from 'vscode';
 import { window } from 'vscode';
 import xcode_select from '../cli/xcode-select';
-import { cmd, status } from '../decorators/cmd-decorators';
+import { cmd, status, Commands } from 'vscode-command-kit';
 import { Util } from '../util';
-import { Commands } from './commands-base';
 
 export class XcodeCommands extends Commands {
 
@@ -42,9 +41,10 @@ export class XcodeCommands extends Commands {
     constructor() {
         super();
 
-        // Safe to call as status bar items are registered first,
-        // before commands are created and registered
-        XcodeCommands.refreshStatusBarItem();
+        // Safe to call as status bar items are created when the class is defined,
+        // before Commands.init() creates this instance. Without a workspace folder,
+        // xcode-select fails and the item keeps its placeholder title.
+        XcodeCommands.refreshStatusBarItem().catch(() => {});
     }
 
     //     // Status bar item to change Xcode version

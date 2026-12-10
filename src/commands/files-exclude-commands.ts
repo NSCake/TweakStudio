@@ -7,8 +7,7 @@
 //
 
 import * as vscode from 'vscode';
-import { Commands } from './commands-base';
-import { cmd, CmdArgs } from '../decorators/cmd-decorators';
+import { Commands, cmd, CmdArgs } from 'vscode-command-kit';
 import { walkFolder } from './lib/file-tree-walker';
 import { ExcludeTreePanel } from '../panels/exclude-tree-panel';
 import { ExcludeExtensionsPanel } from '../panels/exclude-extensions-panel';

@@ -10,8 +10,7 @@ import * as vscode from 'vscode';
 import { Uri, window } from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { Commands } from './commands-base';
-import { cmd, CmdArgs } from '../decorators/cmd-decorators';
+import { Commands, cmd, CmdArgs } from 'vscode-command-kit';
 import { Util } from '../util';
 import {
     analyzeMachODependencies,
@@ -25,7 +24,7 @@ type MachODepsFormat = 'dot' | 'mermaid' | 'png';
 
 export class ExplorerCommands extends Commands {
 
-    @cmd('tweakstudio.explorer.analyzeMachODeps')
+    @cmd('tweakstudio.explorer.analyzeMachODeps', { progress: 'Analyzing Mach-O dependencies…' })
     async analyzeMachODeps(args: CmdArgs) {
         const bundleUri = args.uri;
         if (!bundleUri) {

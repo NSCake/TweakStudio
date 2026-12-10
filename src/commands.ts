@@ -15,8 +15,7 @@ import HopperBootstrap from "./bootstrap/hopper";
 import IdaBootstrap from "./bootstrap/ida";
 import DocumentManager, { DisassemblerFamily } from "./document-manager";
 import { Util } from "./util";
-import { cmd, CmdArgs } from './decorators/cmd-decorators';
-import { Commands as CommandsBase } from './commands/commands-base';
+import { cmd, CmdArgs, Commands as CommandsBase } from 'vscode-command-kit';
 
 export const HopperFamily: DisassemblerFamily = {
     scheme: 'hopper',
@@ -31,8 +30,6 @@ export const IDAFamily: DisassemblerFamily = {
 };
 
 export class Commands extends CommandsBase {
-    static shared = new Commands();
-
     async showXrefPicker(refs: Xref[]) {
         const cmd = (await Util.pickFrom(refs)).action;
         return commands.executeCommand(cmd.command, ...(cmd.arguments ?? []));
@@ -118,7 +115,7 @@ export class Commands extends CommandsBase {
     }
 
     // Open a pseudocode document
-    @cmd('hopper.view-pseudocode')
+    @cmd('hopper.view-pseudocode', { internal: true })
     hopperViewPseudocode(args: CmdArgs) {
         const [path, lineno] = args.supplied;
         // `path` already contains information about which client to use
@@ -126,7 +123,7 @@ export class Commands extends CommandsBase {
         const uri = Uri.parse(path).with({ scheme: 'hopper', authority: port });
         DocumentManager.shared.showDocument(uri, lineno);
     }
-    @cmd('ida.view-pseudocode')
+    @cmd('ida.view-pseudocode', { internal: true })
     idaViewPseudocode(args: CmdArgs) {
         const [path, lineno] = args.supplied;
         // `path` already contains information about which client to use
@@ -148,7 +145,7 @@ export class Commands extends CommandsBase {
     }
 
     // Show selrefs from selector strings
-    @cmd('ida.show-selrefs')
+    @cmd('ida.show-selrefs', { internal: true })
     async showSelrefs(args: CmdArgs) {
         const [address, hideSpinner] = args.supplied;
         const refs = await DocumentManager.shared.activeClient!
@@ -158,7 +155,7 @@ export class Commands extends CommandsBase {
         this.showXrefPicker(refs);
     }
     // Show xrefs from everything else
-    @cmd('ida.show-xrefs')
+    @cmd('ida.show-xrefs', { internal: true })
     async showXrefs(args: CmdArgs) {
         const [address, hideSpinner] = args.supplied;
         const refs = await DocumentManager.shared.activeClient!

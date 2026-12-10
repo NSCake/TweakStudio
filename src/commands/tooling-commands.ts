@@ -6,15 +6,14 @@
 import { window } from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { cmd, CmdArgs } from '../decorators/cmd-decorators';
-import { Commands } from './commands-base';
+import { cmd, CmdArgs, Commands } from 'vscode-command-kit';
 
 type PlistFormat = 'xml1' | 'binary1' | 'json';
 
 export class ToolingCommands extends Commands {
 
     @cmd('tweakstudio.convertPlist')
-    async convertPlist(args: CmdArgs<{ format: PlistFormat }>) {
+    async convertPlist(args: CmdArgs<{ format?: PlistFormat }>) {
         // Handle both Uri from context menu and string path from programmatic call
         const plistPath = args.uri?.fsPath;
         if (!plistPath) { return; }

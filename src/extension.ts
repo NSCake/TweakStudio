@@ -11,18 +11,20 @@ import * as vscode from 'vscode';
 import { workspace } from 'vscode';
 import HopperBootstrap from './bootstrap/hopper';
 import IdaBootstrap from './bootstrap/ida';
-import { Commands } from './commands/commands-base';
+import { Commands } from 'vscode-command-kit';
 import DocumentManager from './document-manager';
 import { FileOpener } from './re/file-opener';
 import { Statusbar } from './status';
-import { RepoCommands } from './commands/repo-commands';
-import { XcodeCommands } from './commands/xcode-commands';
-import { ToolingCommands } from './commands/tooling-commands';
-import { IPACommands } from './commands/ipa-commands';
-import { APKCommands } from './commands/apk-commands';
-import { ExplorerCommands } from './commands/explorer-commands';
-import { FilesExcludeCommands } from './commands/files-exclude-commands';
-import { LibraryCommands } from './commands/library-commands';
+// Modules with @cmd handlers; Commands.init() registers every imported handler
+import './commands';
+import './commands/repo-commands';
+import './commands/xcode-commands';
+import './commands/tooling-commands';
+import './commands/ipa-commands';
+import './commands/apk-commands';
+import './commands/explorer-commands';
+import './commands/files-exclude-commands';
+import './commands/library-commands';
 import { LibraryProvider } from './views/library-provider';
 import { registerLibraryTools } from './tools/library-tools';
 import { TweakStudioApi, tweakStudioApi } from './extension-api';
@@ -39,17 +41,6 @@ function reloadSettings() {
         HopperBootstrap.setHopperPath(hopperPath);
     }
 }
-
-const kCommandTypes: (new (...args: any[]) => any)[] = [
-    RepoCommands,
-    ToolingCommands,
-    XcodeCommands,
-    IPACommands,
-    APKCommands,
-    ExplorerCommands,
-    FilesExcludeCommands,
-    LibraryCommands,
-];
 
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
@@ -76,23 +67,13 @@ export function activate(context: vscode.ExtensionContext): TweakStudioApi {
     );
     registerLibraryTools(context);
 
-    // Register static status bar items associated with commands
-    for (const item of Commands.statusBarItems) {
-        item.show();
-        context.subscriptions.push(item);
-    }
-
     // GC status bar //
     Statusbar.init(context);
     // Open IDA and Hopper files with a click
     FileOpener.register(context);
 
-    // Register commands
+    // Register commands and show their status bar items
     Commands.init(context);
-    for (const ctor of kCommandTypes) {
-        const cmd: Commands = new ctor();
-        Commands.commandsRegistry.push(cmd);
-    }
 
     // Invoke an example command, with named args
     // vscode.commands.executeCommand('tweakstudio.convertPlist', {

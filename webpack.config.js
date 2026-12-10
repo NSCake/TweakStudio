@@ -3,7 +3,7 @@
 'use strict';
 
 const webpack = require('webpack');
-const WebpackShellPlugin = require('webpack-shell-plugin-next');
+const { CommandKitWebpackPlugin } = require('vscode-command-kit/build');
 const path = require('path');
 
 //@ts-check
@@ -49,17 +49,8 @@ const extensionConfig = {
   },
 
   plugins: [
-    // Other plugins...
-    new WebpackShellPlugin({
-      onAfterDone: {
-        scripts: [
-          'echo "📦 Initializing package.json:contributes..."',
-          'node contributes-init.js'
-        ],
-        blocking: true,
-        parallel: false
-      }
-    })
+    // Syncs commands.jsonc to package.json before each build, and when it changes in watch mode
+    new CommandKitWebpackPlugin(),
   ]
 };
 

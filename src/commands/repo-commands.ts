@@ -5,8 +5,7 @@
 
 import * as vscode from 'vscode';
 import { window } from 'vscode';
-import { cmd } from '../decorators/cmd-decorators';
-import { Commands } from './commands-base';
+import { cmd, Commands } from 'vscode-command-kit';
 import { Util } from '../util';
 
 export class RepoCommands extends Commands {
