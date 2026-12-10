@@ -45,8 +45,9 @@
             "script": "package",
             "problemMatcher": "$tsc",
             "presentation": {
-                "reveal": "silent",
-                "panel": "shared"
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
             }
         },
         {
@@ -57,6 +58,9 @@
                 "--yes",
                 "@vscode/vsce",
                 "package",
+                // This extension ships without a license file on purpose;
+                // without this, vsce warns and waits for confirmation.
+                "--skip-license",
                 "--out",
                 "tweak-studio.vsix"
             ],
@@ -93,6 +97,11 @@
             "group": {
                 "kind": "build",
                 "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
             }
         }
     ]
