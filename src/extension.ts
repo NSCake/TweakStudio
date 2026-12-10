@@ -25,6 +25,7 @@ import { ExplorerCommands } from './commands/explorer-commands';
 import { FilesExcludeCommands } from './commands/files-exclude-commands';
 import { LibraryCommands } from './commands/library-commands';
 import { LibraryProvider } from './views/library-provider';
+import { registerLibraryTools } from './tools/library-tools';
 import { RecentsManager } from './recents-manager';
 
 function reloadSettings() {
@@ -74,6 +75,7 @@ export function activate(context: vscode.ExtensionContext) {
             showCollapseAll: true,
         })
     );
+    registerLibraryTools(context);
 
     // Register static status bar items associated with commands
     for (const item of Commands.statusBarItems) {
