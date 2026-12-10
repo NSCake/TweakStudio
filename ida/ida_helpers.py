@@ -88,10 +88,6 @@ def citem_by_pos(psc, lineno, col):
     # lex COLOR_ADDR tokens from the line of text
     while i < line_length:
 
-        # Did we finally reach the given column?
-        if c >= col:
-            return last_idx
-
         # does this character mark the start of a new COLOR_* token?
         if line[i] == COLOR_ON:
             # yes, so move past the COLOR_ON byte
@@ -125,6 +121,11 @@ def citem_by_pos(psc, lineno, col):
 
         # nothing we care about happened, keep lexing forward
         else:
+            # Did we finally reach the given column? Checked at a displayed character,
+            # so that a token at that column has its tags lexed first, not the last token's
+            if c >= col:
+                return last_idx
+
             i += 1
             c += 1
 
