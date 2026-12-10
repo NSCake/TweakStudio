@@ -18,6 +18,7 @@ import { RepoCommands } from './commands/repo-commands';
 import { XcodeCommands } from './commands/xcode-commands';
 import { ToolingCommands } from './commands/tooling-commands';
 import { IPACommands } from './commands/ipa-commands';
+import { APKCommands } from './commands/apk-commands';
 import { ExplorerCommands } from './commands/explorer-commands';
 import { FilesExcludeCommands } from './commands/files-exclude-commands';
 import { LibraryCommands } from './commands/library-commands';
@@ -41,6 +42,7 @@ const kCommandTypes: (new (...args: any[]) => any)[] = [
     ToolingCommands,
     XcodeCommands,
     IPACommands,
+    APKCommands,
     ExplorerCommands,
     FilesExcludeCommands,
     LibraryCommands,
@@ -61,7 +63,7 @@ export function activate(context: vscode.ExtensionContext) {
     DocumentManager.shared.registerViews();
     DocumentManager.shared.registerDocumentProviders(context);
 
-    // IPA Library activity view
+    // App Library activity view
     LibraryProvider.shared = new LibraryProvider();
     context.subscriptions.push(
         vscode.window.createTreeView('tweakstudio.library', {

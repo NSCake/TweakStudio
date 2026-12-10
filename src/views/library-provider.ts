@@ -12,6 +12,9 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import { gatherAppTreeInfo, listFrameworks, findPrivacyManifests, AppTreeInfo } from '../commands/lib/app-info';
+import {
+    gatherApkTreeInfo, kUnpackedApkSuffix, ApkTreeInfo, ApkComponent,
+} from '../commands/lib/apk-info';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -24,11 +27,22 @@ type NodeKind =
     | 'file'
     | 'frameworks'
     | 'framework'
+    | 'nativeLibs'
     | 'infoPlist'
+    | 'manifest'
     | 'kv'
     | 'group';
 
-/** A single node in the IPA Library tree. */
+/** Which mobile platform an entry in the library belongs to. */
+export type Platform = 'ios' | 'android';
+
+/** The archive extension and unpacked-directory suffix for each platform. */
+const PLATFORMS: { platform: Platform; archiveExt: string; unpackedExt: string; label: string }[] = [
+    { platform: 'ios', archiveExt: '.ipa', unpackedExt: '.app', label: 'IPA' },
+    { platform: 'android', archiveExt: '.apk', unpackedExt: kUnpackedApkSuffix, label: 'APK' },
+];
+
+/** A single node in the App Library tree. */
 export class LibraryNode extends TreeItem {
     constructor(
         public readonly kind: NodeKind,
@@ -40,19 +54,21 @@ export class LibraryNode extends TreeItem {
         super(label, collapsible);
     }
 
-    /** For 'app' nodes: the .app bundle path, if unpacked. */
+    /** For 'app' nodes: which platform this entry is. */
+    platform?: Platform;
+    /** For 'app' nodes: the unpacked .app bundle or .unpacked directory, if present. */
     appPath?: string;
-    /** For 'app' nodes: the .ipa path, if present. */
-    ipaPath?: string;
+    /** For 'app' nodes: the .ipa/.apk archive, if present. */
+    archivePath?: string;
     /** Pre-built children for info/config nodes (returned directly by getChildren). */
     childNodes?: LibraryNode[];
 }
 
 /**
- * Backs the IPA Library activity view. Presents the on-disk
+ * Backs the App Library activity view. Presents the on-disk
  * `<storageLocation>/<year>/<Mon Day>/` structure as
  * Year → Month → Day → app, and expands unpacked apps into their
- * useful contents.
+ * useful contents. IPAs and APKs live side by side, tagged by format.
  */
 export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
     /** Shared instance, set at activation, so commands can trigger refreshes. */
@@ -132,7 +148,7 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         if (!location || !fs.existsSync(location)) {
             const message = new LibraryNode(
                 'message',
-                location ? 'Library location does not exist' : 'Set your IPA library location…',
+                location ? 'Library location does not exist' : 'Set your app library location…',
                 TreeItemCollapsibleState.None,
             );
             message.command = {
@@ -203,37 +219,49 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
             return [];
         }
 
-        // Group .ipa/.app pairs by base name.
-        const bases = new Map<string, { ipa?: string; app?: string }>();
-        const bucket = (base: string) => {
-            let b = bases.get(base);
-            if (!b) { b = {}; bases.set(base, b); }
+        // Group each archive with its unpacked form, keyed by platform and
+        // base name so an IPA and an APK of the same app stay separate rows.
+        interface Entry { platform: Platform; label: string; base: string; archive?: string; unpacked?: string }
+        const bases = new Map<string, Entry>();
+
+        const bucket = (platform: Platform, label: string, base: string) => {
+            const key = `${platform}:${base}`;
+            let b = bases.get(key);
+            if (!b) { b = { platform, label, base }; bases.set(key, b); }
             return b;
         };
+
         for (const entry of entries) {
-            if (entry.isFile() && entry.name.toLowerCase().endsWith('.ipa')) {
-                bucket(entry.name.slice(0, -4)).ipa = path.join(dayPath, entry.name);
-            } else if (entry.isDirectory() && entry.name.toLowerCase().endsWith('.app')) {
-                bucket(entry.name.slice(0, -4)).app = path.join(dayPath, entry.name);
+            const name = entry.name.toLowerCase();
+            for (const { platform, archiveExt, unpackedExt, label } of PLATFORMS) {
+                if (entry.isFile() && name.endsWith(archiveExt)) {
+                    const base = entry.name.slice(0, -archiveExt.length);
+                    bucket(platform, label, base).archive = path.join(dayPath, entry.name);
+                } else if (entry.isDirectory() && name.endsWith(unpackedExt)) {
+                    const base = entry.name.slice(0, -unpackedExt.length);
+                    bucket(platform, label, base).unpacked = path.join(dayPath, entry.name);
+                }
             }
         }
 
-        return [...bases.entries()]
-            .sort((a, b) => a[0].localeCompare(b[0]))
-            .map(([base, paths]) => {
-                const unpacked = !!paths.app;
+        return [...bases.values()]
+            .sort((a, b) => a.base.localeCompare(b.base) || a.label.localeCompare(b.label))
+            .map(entry => {
+                const unpacked = !!entry.unpacked;
                 const node = new LibraryNode(
                     'app',
-                    base,
+                    entry.base,
                     unpacked ? TreeItemCollapsibleState.Collapsed : TreeItemCollapsibleState.None,
-                    paths.app ?? paths.ipa,
+                    entry.unpacked ?? entry.archive,
                 );
-                node.appPath = paths.app;
-                node.ipaPath = paths.ipa;
-                node.contextValue = unpacked ? 'unpackedApp' : 'packedIpa';
+                node.platform = entry.platform;
+                node.appPath = entry.unpacked;
+                node.archivePath = entry.archive;
+                node.contextValue = unpacked ? 'unpackedApp' : 'packedArchive';
                 node.iconPath = new ThemeIcon(unpacked ? 'device-mobile' : 'archive');
-                node.description = unpacked ? undefined : 'Packed';
-                node.tooltip = paths.app ?? paths.ipa;
+                // Always tag the format; note when it hasn't been unpacked yet.
+                node.description = unpacked ? entry.label : `${entry.label} · Packed`;
+                node.tooltip = entry.unpacked ?? entry.archive;
                 return node;
             });
     }
@@ -244,6 +272,12 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         const appPath = appNode.appPath;
         if (!appPath) return [];
 
+        return appNode.platform === 'android'
+            ? this.apkContents(appPath)
+            : this.iosAppContents(appPath);
+    }
+
+    private async iosAppContents(appPath: string): Promise<LibraryNode[]> {
         const ti = await gatherAppTreeInfo(appPath);
         const children: LibraryNode[] = [];
 
@@ -282,6 +316,163 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         }
 
         return children;
+    }
+
+    // Unpacked APK → contents //
+
+    /** The Android mirror of `iosAppContents`. */
+    private async apkContents(unpackedPath: string, archivePath?: string): Promise<LibraryNode[]> {
+        const [ti, contributed] = await Promise.all([
+            gatherApkTreeInfo(unpackedPath),
+            inspectorTreeRows({ platform: 'android', path: unpackedPath, archivePath }),
+        ]);
+        const children: LibraryNode[] = [];
+
+        // The manifest, expandable into the facts it carries.
+        if (ti.manifestPath) {
+            const node = this.plistContainerNode('manifest', 'AndroidManifest.xml', ti.manifestPath, 'file-code');
+            node.childNodes = this.buildManifestChildren(ti);
+            children.push(node);
+        }
+
+        // The readable manifest we wrote at unpack time (leaf: click opens it).
+        if (ti.decodedManifestPath) {
+            children.push(this.fileNode('Decoded manifest', ti.decodedManifestPath, 'file-code'));
+        }
+
+        children.push(...contributed.map(row => this.contributedNode(row)));
+
+        // DEX bytecode
+        if (ti.dexFiles.length) {
+            const section = this.groupNode('DEX', 'file-binary');
+            section.description = String(ti.dexFiles.length);
+            section.childNodes = ti.dexFiles.map(dex =>
+                this.fileNode(path.basename(dex), dex, 'file-binary'));
+            children.push(section);
+        }
+
+        // Native libraries, grouped by ABI
+        if (ti.nativeLibs.length) {
+            const total = ti.nativeLibs.reduce((sum, g) => sum + g.libs.length, 0);
+            const section = new LibraryNode(
+                'nativeLibs', 'Native Libraries', TreeItemCollapsibleState.Collapsed,
+                path.join(unpackedPath, 'lib'),
+            );
+            section.iconPath = new ThemeIcon('library');
+            section.description = `${total} in ${ti.nativeLibs.length} ABI${ti.nativeLibs.length === 1 ? '' : 's'}`;
+            section.childNodes = ti.nativeLibs.map(group => {
+                const abiNode = this.groupNode(group.abi, 'chip');
+                abiNode.description = String(group.libs.length);
+                abiNode.childNodes = group.libs.map(lib => {
+                    const libPath = path.join(unpackedPath, 'lib', group.abi, lib);
+                    const node = this.fileNode(lib, libPath, 'package');
+                    if (/flutter/i.test(lib)) node.description = 'Flutter';
+                    else if (/hermes|reactnative/i.test(lib)) node.description = 'React Native';
+                    return node;
+                });
+                return abiNode;
+            });
+            children.push(section);
+        }
+
+        return children;
+    }
+
+    // AndroidManifest.xml subtree //
+
+    private buildManifestChildren(ti: ApkTreeInfo): LibraryNode[] {
+        const m = ti.manifest;
+
+        // Kept directly under the manifest: the fields worth seeing at a glance.
+        const rows: LibraryNode[] = [];
+        const kv = (label: string, value?: string) => { if (value) rows.push(this.kvNode(label, value)); };
+        kv('Package', ti.packageName);
+        kv('Version', ti.version);
+        kv('Minimum SDK', m.minSdk);
+        kv('Target SDK', m.targetSdk);
+
+        // Security-relevant flags, called out rather than buried under "More…".
+        if (m.debuggable) rows.push(this.kvNode('Debuggable', '⚠️ Yes'));
+        if (m.usesCleartextTraffic !== undefined) {
+            rows.push(this.kvNode('Cleartext traffic', m.usesCleartextTraffic ? '⚠️ Allowed' : 'Blocked'));
+        }
+
+        if (m.exportedComponents.length) {
+            const group = this.groupNode('Exported Components', 'broadcast');
+            group.description = String(m.exportedComponents.length);
+            group.childNodes = m.exportedComponents.map(c => this.buildComponentNode(c));
+            rows.push(group);
+        }
+
+        if (m.deepLinks.length) {
+            const group = this.groupNode('Deep Links', 'link');
+            group.description = String(m.deepLinks.length);
+            group.childNodes = m.deepLinks.map(link => {
+                const target = `${link.scheme}://${link.host ?? ''}${link.path ?? ''}`;
+                const node = this.kvNode(target, link.component);
+                node.tooltip = `${target} → ${link.component}`;
+                return node;
+            });
+            rows.push(group);
+        }
+
+        if (m.permissions.length) {
+            const group = this.groupNode(`Permissions (${m.permissions.length})`, 'key');
+            group.childNodes = m.permissions.map(p => {
+                const node = this.kvNode(p.label, p.description);
+                node.tooltip = p.description;
+                return node;
+            });
+            rows.push(group);
+        }
+
+        // Everything else — nice to have, tucked under "More…".
+        const more: LibraryNode[] = [];
+        const moreKv = (label: string, value?: string) => { if (value) more.push(this.kvNode(label, value)); };
+        moreKv('Compiled against SDK', m.compileSdk);
+        moreKv('Launcher activity', m.launcherActivity);
+        moreKv('Shared user ID', m.sharedUserId);
+        moreKv('Network security config', m.networkSecurityConfig);
+        if (m.allowBackup !== undefined) moreKv('Allows backup', m.allowBackup ? 'Yes' : 'No');
+        moreKv('Components',
+            `${m.componentCounts.activities} activities, ${m.componentCounts.services} services, ` +
+            `${m.componentCounts.receivers} receivers, ${m.componentCounts.providers} providers`);
+        if (m.urlSchemes.length) moreKv('URL schemes', m.urlSchemes.join(', '));
+        if (m.localizations.length) moreKv('Localizations', String(m.localizations.length));
+        if (m.customPermissions.length) {
+            const group = this.groupNode(`Non-platform permissions (${m.customPermissions.length})`, 'key');
+            group.childNodes = m.customPermissions.map(p => this.plainNode(p));
+            more.push(group);
+        }
+        if (m.features.length) {
+            const group = this.groupNode(`Device features (${m.features.length})`, 'circuit-board');
+            group.childNodes = m.features.map(f => {
+                const node = this.kvNode(f.name, f.required ? 'Required' : 'Optional');
+                node.tooltip = f.name;
+                return node;
+            });
+            more.push(group);
+        }
+
+        if (more.length) {
+            const moreNode = this.groupNode('More…', 'ellipsis');
+            moreNode.childNodes = more;
+            rows.push(moreNode);
+        }
+
+        return rows;
+    }
+
+    private buildComponentNode(component: ApkComponent): LibraryNode {
+        const node = new LibraryNode('kv', component.name, TreeItemCollapsibleState.None);
+        // An implied export is the riskier case: nobody opted into it.
+        const how = component.impliedExport ? 'implied' : component.kind;
+        node.description = component.permission ? `${how} · guarded` : how;
+        node.tooltip = component.permission
+            ? `${component.kind} — guarded by ${component.permission}`
+            : `${component.kind}${component.impliedExport ? ' — exported implicitly by an intent-filter' : ''}`;
+        node.iconPath = new ThemeIcon(component.permission ? 'shield' : 'radio-tower');
+        return node;
     }
 
     // Info.plist subtree //
@@ -354,6 +545,24 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         return this.kvNode(label, display);
     }
 
+    /** Convert a row from another extension's app inspector into a node. */
+    private contributedNode(row: AppTreeRow): LibraryNode {
+        const children = row.children?.map(child => this.contributedNode(child)) ?? [];
+        let node: LibraryNode;
+        if (children.length) {
+            node = this.plistContainerNode('group', row.label, row.filePath);
+            node.childNodes = children;
+        } else if (row.filePath) {
+            node = this.fileNode(row.label, row.filePath, 'file');
+        } else {
+            node = row.description ? this.kvNode(row.label, row.description) : this.plainNode(row.label);
+        }
+        if (row.icon) node.iconPath = new ThemeIcon(row.icon);
+        if (row.description) node.description = row.description;
+        if (row.tooltip) node.tooltip = row.tooltip;
+        return node;
+    }
+
     private frameworkChildren(frameworksDir: string): LibraryNode[] {
         return listFrameworks(path.dirname(frameworksDir)).map(fwPath => {
             const name = path.basename(fwPath);
@@ -386,9 +595,9 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
      * the parsed info; the raw file is reachable via the Reveal-in-Finder
      * inline button when the library is outside the workspace.
      */
-    private plistContainerNode(kind: NodeKind, label: string, filePath: string | undefined, icon: string): LibraryNode {
+    private plistContainerNode(kind: NodeKind, label: string, filePath: string | undefined, icon?: string): LibraryNode {
         const node = new LibraryNode(kind, label, TreeItemCollapsibleState.Collapsed, filePath);
-        node.iconPath = new ThemeIcon(icon);
+        if (icon) node.iconPath = new ThemeIcon(icon);
         if (filePath) {
             node.resourceUri = Uri.file(filePath);
             node.tooltip = filePath;
@@ -428,13 +637,4 @@ export class LibraryProvider implements vscode.TreeDataProvider<LibraryNode> {
         };
     }
 
-    private subdirs(dir: string): string[] {
-        try {
-            return fs.readdirSync(dir, { withFileTypes: true })
-                .filter(e => e.isDirectory())
-                .map(e => e.name);
-        } catch {
-            return [];
-        }
-    }
 }
