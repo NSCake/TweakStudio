@@ -9,7 +9,7 @@
 import { commands, InputBoxOptions, Uri, window } from "vscode";
 import { EditorAction, IDAClient } from './api/client';
 import HopperClient from './api/hopper';
-import { IDATokenInfo } from './api/ida';
+import IDATokenType, { IDATokenInfo } from './api/ida';
 import { REDocument, Xref } from './api/model';
 import HopperBootstrap from "./bootstrap/hopper";
 import IdaBootstrap from "./bootstrap/ida";
@@ -181,6 +181,37 @@ export class Commands extends CommandsBase {
                 await DocumentManager.shared.activeClient?.addComment(pos, comment);
                 console.log('Requesting new pseudocode...');
                 DocumentManager.shared.fireActiveURIDidChange();
+            }
+        });
+    }
+
+    // Clear the comment on the current line of pseudocode
+    @cmd('ida.clear-comment')
+    idaClearComment() {
+        DocumentManager.tryPerformEditorAction<IDAClient>('ida', async (ida, pos) => {
+            if (await ida.clearComment(pos)) {
+                DocumentManager.shared.fireActiveURIDidChange();
+            } else {
+                window.showInformationMessage('There is no comment on this line to clear');
+            }
+        });
+    }
+
+    // List cross references to the symbol or variable under the cursor
+    @cmd('ida.list-xrefs')
+    idaListXrefs() {
+        DocumentManager.tryPerformEditorAction<IDAClient>('ida', async (ida, pos) => {
+            const token: IDATokenInfo = await ida.getTokenInfoAtPosition(pos);
+            if (!ida.canPerformActionOnToken(EditorAction.listXrefs, token.type)) return;
+
+            const refs = token.type == IDATokenType.variable
+                ? await ida.listLvarXrefs(pos.funcAddr, token.data.lvar)
+                : await ida.listXrefs(token.data.obj_ea);
+
+            if (refs.length) {
+                this.showXrefPicker(refs);
+            } else {
+                window.showInformationMessage(`There are no cross references to ${token.data.name}`);
             }
         });
     }

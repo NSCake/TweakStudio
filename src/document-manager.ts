@@ -83,12 +83,14 @@ export default class DocumentManager implements VSCode.TextDocumentContentProvid
 
     public async showDocument(uri: VSCode.Uri, lineno?: number) {
         const doc = await this.documentforURI(uri);
-        await window.showTextDocument(doc, { preview: true });
+        const editor = await window.showTextDocument(doc, { preview: true });
 
-        // Scroll to the given line, if given a line
+        // Scroll to and move the cursor to the given line, if given a line
         if (lineno !== undefined) {
-            const line = doc.lineAt(new VSCode.Position(lineno-1, 0)).range;
-            window.activeTextEditor?.revealRange(line, VSCode.TextEditorRevealType.InCenterIfOutsideViewport);
+            const line = doc.lineAt(new VSCode.Position(lineno-1, 0));
+            const start = line.range.start.translate(0, line.firstNonWhitespaceCharacterIndex);
+            editor.selection = new VSCode.Selection(start, start);
+            editor.revealRange(line.range, VSCode.TextEditorRevealType.InCenterIfOutsideViewport);
         }
     }
 

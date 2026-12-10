@@ -38,8 +38,6 @@ export enum EditorAction {
     listXrefs,
     addComment,
     clearComment,
-    addVArg,
-    removeVArg,
 }
 
 /**
@@ -246,11 +244,9 @@ abstract class APIClient {
         switch (action) {
             case EditorAction.renameVar: return type == IDATokenType.variable;
             case EditorAction.renameSymbol: return type == IDATokenType.symbol;
-            case EditorAction.listXrefs: return type == IDATokenType.symbol;
+            case EditorAction.listXrefs: return type == IDATokenType.symbol || type == IDATokenType.variable;
             case EditorAction.addComment: return true;
             case EditorAction.clearComment: return true;
-            case EditorAction.addVArg: break;
-            case EditorAction.removeVArg: break;
         }
         return false;
     }
@@ -258,6 +254,13 @@ abstract class APIClient {
     addComment(pos: CodeLine, comment: string): Promise<boolean> {
         return this.post(Endpoint.editorAction, { action: EditorAction.addComment, args: {
             funcAddr: pos.funcAddr, line: pos.lineno, comment: comment
+        }});
+    }
+
+    /** Clear the comment shown on the given line. Resolves to false if there was none. */
+    clearComment(pos: CodeLine): Promise<boolean> {
+        return this.post(Endpoint.editorAction, { action: EditorAction.clearComment, args: {
+            funcAddr: pos.funcAddr, line: pos.lineno
         }});
     }
 
@@ -293,6 +296,13 @@ export class IDAClient extends APIClient {
         return this.post(Endpoint.editorAction, { action: EditorAction.renameVar, args: {
             funcAddr: funcAddr, idx: idx, name: newName, clear: !newName?.length
         }});
+    }
+
+    /** List the lines using a local variable in the given function with the given index. */
+    listLvarXrefs(funcAddr: number, idx: number): Promise<Xref[]> {
+        return this.post<XrefData[]>(Endpoint.editorAction, { action: EditorAction.listXrefs, args: {
+            funcAddr: funcAddr, idx: idx
+        }}).then(this.decodeXrefs);
     }
 }
 

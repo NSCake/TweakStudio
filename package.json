@@ -202,6 +202,22 @@
                     "when": "false"
                 },
                 {
+                    "command": "ida.rename",
+                    "when": "resourceScheme == ida"
+                },
+                {
+                    "command": "ida.add-comment",
+                    "when": "resourceScheme == ida"
+                },
+                {
+                    "command": "ida.clear-comment",
+                    "when": "resourceScheme == ida"
+                },
+                {
+                    "command": "ida.list-xrefs",
+                    "when": "resourceScheme == ida"
+                },
+                {
                     "command": "tweakstudio.explorer.copyItemToFolder",
                     "when": "false"
                 },
@@ -292,14 +308,6 @@
             {
                 "command": "ida.clear-comment",
                 "title": "IDA: Clear Comment"
-            },
-            {
-                "command": "ida.add-varg",
-                "title": "IDA: Add Variable Argument"
-            },
-            {
-                "command": "ida.del-varg",
-                "title": "IDA: Delete Variable Argument"
             },
             {
                 "command": "ida.list-xrefs",
@@ -427,16 +435,6 @@
             {
                 "command": "ida.clear-comment",
                 "key": "r",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.add-varg",
-                "key": "=",
-                "when": "resourceScheme == ida && editorTextFocus"
-            },
-            {
-                "command": "ida.del-varg",
-                "key": "-",
                 "when": "resourceScheme == ida && editorTextFocus"
             },
             {

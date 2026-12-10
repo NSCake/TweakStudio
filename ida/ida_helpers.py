@@ -170,30 +170,71 @@ def citemData(funcAddr):
 
     return (cfunc, linesToCItems, citemsToLines, codeLines)
 
-def pscDataForAddress(addr):
-    """Return snippet-like pseudocode data for a given address."""
-    # Iterate over all functions until we find the one containing this address
-    allfuncs = sark.Segment(name='__text').functions
-    for func in allfuncs:
-        if func.containsAddress(addr):
-            cfunc, _, citemsToLines, codeLines = citemData(func.startEA)
+def fresh_pseudocode(cfunc):
+    # type:(cfuncptr_t) -> strvec_t
+    """
+    Return the pseudocode of `cfunc` and populate `cfunc.treeitems`, regenerated so that
+    its lines match `str(cfunc)`, which the extension shows, even if comments changed since.
+    """
+    cfunc.refresh_func_ctext()
+    return cfunc.get_pseudocode()
 
-            # Now, find the nearest line to our address
-            for item in cfunc.treeitems:
-                # Citem addresses may be off by as much as 4
-                if abs(item.ea - addr) <= 4:
-                    # Get the line number and return the data
-                    lineno = citemsToLines[item.index] + 1
-                    return (lineno, {
-                        "address": addr,
-                        "functionName": sark.demangle(func.name, 8),
-                        "functionDecl": func.demangled,
-                        "functionAddress": func.startEA,
-                        "lineNumber": lineno,
-                        "lineContent": codeLines[lineno],
-                    })
+def pscLineForAddress(cfunc, addr):
+    """
+    Return the zero-based line of pseudocode in `cfunc` showing the code at the given address,
+    or -1 if there isn't one, like for instructions the decompiler optimized away.
+    Prefers the expression at that exact address over the statement containing it.
+    """
+    fresh_pseudocode(cfunc)
+    items = [item for item in cfunc.treeitems if item.ea == addr]
+    eamap = cfunc.get_eamap()
+    if addr in eamap:
+        items += list(eamap[addr])
+
+    for item in items:
+        # A block's coordinates are those of its opening brace
+        if item.op != cit_block:
+            _, y = cfunc.find_item_coords(item)
+            if y >= 0:
+                return y
+
+    return -1
+
+def pscData(cfunc, addr, line):
+    """Return snippet-like data for a given address and the zero-based line of pseudocode showing it."""
+    name = get_func_name(cfunc.entry_ea)
+    return {
+        "address": addr,
+        "functionName": demangle_name(name, 8) or name,
+        "functionDecl": demangle_name(name, 0) or name,
+        "functionAddress": cfunc.entry_ea,
+        "lineNumber": line + 1,
+        "lineContent": tag_remove(cfunc.get_pseudocode()[line].line),
+    }
+
+def pscDataForAddress(addr):
+    """Return the line number and snippet-like pseudocode data for a given address."""
+    func = get_func(addr)
+    if func:
+        cfunc = decompile(func.start_ea) # type: cfuncptr_t
+        line = pscLineForAddress(cfunc, addr)
+        if line >= 0:
+            return (line + 1, pscData(cfunc, addr, line))
 
     return (-1, None)
+
+def pscDataForLvarUses(cfunc, idx):
+    # type:(cfuncptr_t, int) -> list
+    """Return snippet-like pseudocode data for each line using the local variable with the given index."""
+    fresh_pseudocode(cfunc)
+    uses = {}
+    for item in cfunc.treeitems:
+        if item.op == cot_var and item.cexpr.v.idx == idx:
+            _, line = cfunc.find_item_coords(item)
+            if line >= 0 and line not in uses:
+                uses[line] = pscData(cfunc, item.ea, line)
+
+    return [uses[line] for line in sorted(uses)]
 
 # Sark extensions #
 
@@ -226,6 +267,25 @@ def create_comment(cfunc, addr, comment):
         cfunc.del_orphan_cmts()
 
     return False
+
+def clear_comment(cfunc, lineno):
+    # type:(cfuncptr_t, int) -> bool
+    """Deletes the comment shown at the end of the given zero-based line of pseudocode, if any."""
+    psc = fresh_pseudocode(cfunc)
+    if lineno >= psc.size():
+        return False
+
+    # A line's "tail" is where IDA puts the comment at its end. Lines of block
+    # comments have no tail, but their "head" is where that block comment is
+    head, tail = ctree_item_t(), ctree_item_t()
+    cfunc.get_line_item(psc[lineno].line, 0, True, head, None, tail)
+    item = tail if tail.citype == VDI_TAIL else head
+    if item.citype != VDI_TAIL or not cfunc.get_user_cmt(item.loc, RETRIEVE_ALWAYS):
+        return False
+
+    cfunc.set_user_cmt(item.loc, "")
+    cfunc.save_user_cmts()
+    return True
 
 def segment_containsEA(self, ea):
     # type:(sark.Segment, sark.Line) -> bool

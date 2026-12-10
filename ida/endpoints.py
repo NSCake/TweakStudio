@@ -194,19 +194,15 @@ class ListXrefs:
 
     @classmethod
     def run(cls, address):
-        line = sark.Line(ea=address)
-        if not line:
-            return []
-
-        # Enumerate all references to this address
+        # Enumerate all code and data references to this address
         results = {}
-        for ref in line.drefs_to:
-            lineno, data = ida.pscDataForAddress(ref)
-            # Store first ref for each line number
-            if data and not lineno in results:
-                results[lineno] = data
+        for xref in XrefsTo(address, XREF_FAR):
+            lineno, data = ida.pscDataForAddress(xref.frm)
+            # Store first ref for each line of each function
+            if data and not (data['functionAddress'], lineno) in results:
+                results[(data['functionAddress'], lineno)] = data
 
-        return results.values()
+        return list(results.values())
 
 @Endpoint
 class SymbolForAddress:
@@ -340,6 +336,15 @@ class PerformEditorAction:
             window = open_pseudocode(funcAddr, False) # type: vdui_t
             cfunc = decompile(funcAddr) # type: cfuncptr_t
             return window.rename_lvar(cfunc.lvars[itemIdx], name.encode("utf-8"), not clear)
+
+        elif action == EditorAction.clearComment:
+            cfunc = decompile(args['funcAddr']) # type: cfuncptr_t
+            return ida.clear_comment(cfunc, args['line'])
+
+        elif action == EditorAction.listXrefs:
+            # Uses of a local variable; xrefs to symbols come from ListXrefs
+            cfunc = decompile(args['funcAddr']) # type: cfuncptr_t
+            return ida.pscDataForLvarUses(cfunc, args['idx'])
 
         else:
             return False

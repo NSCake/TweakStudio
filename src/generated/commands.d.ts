@@ -37,10 +37,6 @@ declare module 'vscode-command-kit' {
         'ida.add-comment': true;
         /** IDA: Clear Comment */
         'ida.clear-comment': true;
-        /** IDA: Add Variable Argument */
-        'ida.add-varg': true;
-        /** IDA: Delete Variable Argument */
-        'ida.del-varg': true;
         /** IDA: List Cross References */
         'ida.list-xrefs': true;
         /** Refresh Procedures */

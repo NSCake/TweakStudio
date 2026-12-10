@@ -14,8 +14,6 @@ class EditorAction(IntEnum):
     listXrefs = 3,
     addComment = 4,
     clearComment = 5,
-    addVArg = 6,
-    removeVArg = 7,
 
 _wantsShutdown = False
 

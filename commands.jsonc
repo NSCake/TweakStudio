@@ -116,6 +116,7 @@
         {
             "command": "ida.rename",
             "title": "IDA: Rename Symbol/Variable",
+            "palette": "resourceScheme == ida",
             "keybindings": {
                 "key": "n",
                 "when": "resourceScheme == ida && editorTextFocus"
@@ -124,6 +125,7 @@
         {
             "command": "ida.add-comment",
             "title": "IDA: Add Comment",
+            "palette": "resourceScheme == ida",
             "keybindings": {
                 "key": "/",
                 "when": "resourceScheme == ida && editorTextFocus"
@@ -132,30 +134,16 @@
         {
             "command": "ida.clear-comment",
             "title": "IDA: Clear Comment",
+            "palette": "resourceScheme == ida",
             "keybindings": {
                 "key": "r",
                 "when": "resourceScheme == ida && editorTextFocus"
             }
         },
         {
-            "command": "ida.add-varg",
-            "title": "IDA: Add Variable Argument",
-            "keybindings": {
-                "key": "=",
-                "when": "resourceScheme == ida && editorTextFocus"
-            }
-        },
-        {
-            "command": "ida.del-varg",
-            "title": "IDA: Delete Variable Argument",
-            "keybindings": {
-                "key": "-",
-                "when": "resourceScheme == ida && editorTextFocus"
-            }
-        },
-        {
             "command": "ida.list-xrefs",
             "title": "IDA: List Cross References",
+            "palette": "resourceScheme == ida",
             "keybindings": {
                 "key": "x",
                 "when": "resourceScheme == ida && editorTextFocus"
