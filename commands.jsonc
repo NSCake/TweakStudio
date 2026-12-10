@@ -232,7 +232,7 @@
         "progress": "Analyzing Mach-O dependencies…"
     },
 
-    // .app Bundle Utilities //
+    // Unpacked App Utilities //
     {
         "command": "tweakstudio.app.generateStrings",
         "title": "Generate .strings Files",
@@ -255,21 +255,42 @@
     },
     {
         "command": "tweakstudio.ipa.add",
-        "title": "Move IPA(s) to IPA Library",
+        "title": "Move IPA/APK(s) to App Library",
         "icon": "$(folder-library)",
-        "progress": "Moving IPA(s) to library…"
+        "progress": "Moving IPA/APK(s) to library…"
     },
-    // IPA Library view //
+
+    // APK Management //
+    {
+        "command": "tweakstudio.apk.unpack",
+        "title": "Unpack APK",
+        "icon": "$(archive)",
+        "progress": "Unpacking APK…"
+    },
+    {
+        "command": "tweakstudio.apk.pack",
+        "title": "Pack Unpacked APK",
+        "icon": "$(package)",
+        "progress": "Packing APK…"
+    },
+    {
+        "command": "tweakstudio.apk.decodeManifest",
+        "title": "Decode AndroidManifest.xml",
+        "icon": "$(file-code)",
+        "progress": "Decoding AndroidManifest.xml…"
+    },
+
+    // App Library view //
     {
         "command": "tweakstudio.library.refresh",
-        "title": "Refresh IPA Library",
+        "title": "Refresh App Library",
         "icon": "$(refresh)"
     },
     {
         "command": "tweakstudio.library.unpack",
-        "title": "Unpack IPA",
+        "title": "Unpack IPA/APK",
         "icon": "$(archive)",
-        "progress": "Unpacking IPA…"
+        "progress": "Unpacking…"
     },
     {
         "command": "tweakstudio.library.showInfo",

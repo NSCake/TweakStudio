@@ -15,6 +15,15 @@ import { Commands } from './commands-base';
 import { cmd, CmdArgs } from '../decorators/cmd-decorators';
 import { RecentsManager } from '../recents-manager';
 import { Util } from '../util';
+import {
+    showRecentsQuickPick, promptForArchivesToMove, confirmOverwrite, revealInFinder, cleanupTempDir,
+} from './lib/archive-ui';
+import { findMachOFiles, findAndroidBinaries } from './lib/binary-scan';
+import { isUnpackedApk } from './lib/apk-info';
+import { LibraryProvider } from '../views/library-provider';
+
+/** The archive types the library accepts. */
+const ARCHIVE_EXTENSIONS = ['.ipa', '.apk'];
 
 export class IPACommands extends Commands {
     private static readonly RECENTS_IPA_KEY = 'tweakstudio.recents.ipa';
@@ -26,7 +35,7 @@ export class IPACommands extends Commands {
         if (!ipaPath) return;
 
         const appPath = this.getAppPathForIPA(ipaPath);
-        if (!await this.confirmOverwrite(appPath, '.app bundle')) return;
+        if (!await confirmOverwrite(appPath)) return;
 
         try {
             await this.extractIPA(ipaPath, appPath);
@@ -43,19 +52,23 @@ export class IPACommands extends Commands {
         if (!appPath) return;
 
         const ipaPath = this.getIPAPathForApp(appPath);
-        if (!await this.confirmOverwrite(ipaPath, 'IPA')) return;
+        if (!await confirmOverwrite(ipaPath)) return;
 
         try {
             await this.createIPA(appPath, ipaPath);
             await RecentsManager.addRecent(IPACommands.RECENTS_APP_KEY, appPath);
-            await this.revealInFinder(ipaPath, 'packed');
+            await revealInFinder(ipaPath, 'packed');
         } catch (error: any) {
             window.showErrorMessage(`Failed to pack .app: ${error.message}`);
         }
     }
 
+    /**
+     * Move one or more IPAs/APKs into the app library, optionally filing them
+     * under a date-based folder, then offer to unpack them.
+     */
     @cmd('tweakstudio.ipa.add')
-    async addIPA(args: CmdArgs) {
+    async addArchive(args: CmdArgs) {
         // Get storage location from settings
         const config = vscode.workspace.getConfiguration('tweakstudio.ipa');
         let storageLocation = config.get<string>('storageLocation');
@@ -63,7 +76,7 @@ export class IPACommands extends Commands {
 
         if (!storageLocation) {
             const action = await window.showErrorMessage(
-                'IPA storage location is not configured. Please set it in settings.',
+                'App library storage location is not configured. Please set it in settings.',
                 'Open Settings'
             );
 
@@ -80,26 +93,33 @@ export class IPACommands extends Commands {
 
         // Validate storage location exists
         if (!fs.existsSync(storageLocation)) {
-            window.showErrorMessage(`IPA storage location does not exist: ${storageLocation}`);
+            window.showErrorMessage(`App library storage location does not exist: ${storageLocation}`);
             return;
         }
 
         if (!fs.statSync(storageLocation).isDirectory()) {
-            window.showErrorMessage(`IPA storage location is not a directory: ${storageLocation}`);
+            window.showErrorMessage(`App library storage location is not a directory: ${storageLocation}`);
             return;
         }
 
-        // Get IPA paths from args or prompt user
-        let sourceIpaUris: Uri[] = [];
+        // Get archive paths from args or prompt user
+        let sourceUris: Uri[] = [];
         if (args.uri) {
-            sourceIpaUris = [args.uri];
+            sourceUris = [args.uri];
         } else {
-            const selected = await this.promptForIPAsToMove();
+            const selected = await promptForArchivesToMove({
+                title: 'Move IPA/APK(s) to App Library',
+                placeholder: 'Select IPA/APK(s) from your Desktop or Downloads, or browse for one…',
+                browseTooltip: 'Browse for IPA/APK…',
+                browseTitle: 'Select IPA/APK file(s) to add to library',
+                extensions: ARCHIVE_EXTENSIONS,
+                filters: { 'App Archives': ['ipa', 'apk'] },
+            });
             if (!selected || selected.length === 0) {
                 return; // User cancelled
             }
 
-            sourceIpaUris = selected;
+            sourceUris = selected;
         }
 
         // Determine destination directory based on organize-by-date setting
@@ -119,22 +139,22 @@ export class IPACommands extends Commands {
             }
         }
 
-        // Process each IPA file
-        const movedIpaPaths: string[] = [];
-        const failedIpas: string[] = [];
+        // Process each archive
+        const movedPaths: string[] = [];
+        const failed: string[] = [];
 
-        for (const sourceIpaUri of sourceIpaUris) {
-            const sourceIpaPath = sourceIpaUri.fsPath;
-            const ipaFilename = path.basename(sourceIpaPath)
+        for (const sourceUri of sourceUris) {
+            const sourcePath = sourceUri.fsPath;
+            const filename = path.basename(sourcePath)
                 .replace(/-repack/g, '') // Strip '-repack' to avoid confusion in library
                 .replace(/-[^.]+$/, ''); // Strip server suffix (from last hyphen to file extension)
 
-            const destinationIpaPath = path.join(destinationDir, ipaFilename);
+            const destinationPath = path.join(destinationDir, filename);
 
             // Check if file already exists at destination
-            if (fs.existsSync(destinationIpaPath)) {
+            if (fs.existsSync(destinationPath)) {
                 const overwrite = await window.showWarningMessage(
-                    `${ipaFilename} already exists in the storage location. Overwrite?`,
+                    `${filename} already exists in the storage location. Overwrite?`,
                     'Overwrite',
                     'Skip',
                     'Cancel All'
@@ -149,110 +169,83 @@ export class IPACommands extends Commands {
 
             try {
                 // Move the file
-                fs.renameSync(sourceIpaPath, destinationIpaPath);
-                movedIpaPaths.push(destinationIpaPath);
+                fs.renameSync(sourcePath, destinationPath);
+                movedPaths.push(destinationPath);
             } catch (error: any) {
-                failedIpas.push(ipaFilename);
+                failed.push(filename);
             }
         }
 
         // Show results
-        if (failedIpas.length > 0) {
-            window.showErrorMessage(`Failed to move ${failedIpas.length} IPA(s): ${failedIpas.join(', ')}`);
+        if (failed.length > 0) {
+            window.showErrorMessage(`Failed to move ${failed.length} archive(s): ${failed.join(', ')}`);
         }
 
-        if (movedIpaPaths.length === 0) {
+        if (movedPaths.length === 0) {
             return; // Nothing was moved
         }
 
-        // Ask if user wants to unpack the IPA(s)
-        const choices = ['Unpack IPA(s)', 'Reveal in Finder'];
+        LibraryProvider.shared?.refresh();
+
+        // Ask if user wants to unpack what we just moved
+        const choices = ['Unpack', 'Reveal in Finder'];
         const action = await window.showInformationMessage(
-            `Successfully moved ${movedIpaPaths.length} IPA(s) to library`,
+            `Successfully moved ${movedPaths.length} app(s) to library`,
             ...choices
         );
 
         if (action === choices[0]) {
-            // Programmatically invoke unpack command for each IPA
-            for (const ipaPath of movedIpaPaths) {
-                await vscode.commands.executeCommand('tweakstudio.ipa.unpack', {
-                    uri: Uri.file(ipaPath)
-                });
+            // Each archive routes to the unpack command for its format
+            for (const archivePath of movedPaths) {
+                const command = archivePath.toLowerCase().endsWith('.apk')
+                    ? 'tweakstudio.apk.unpack'
+                    : 'tweakstudio.ipa.unpack';
+                await vscode.commands.executeCommand(command, { uri: Uri.file(archivePath) });
             }
+            LibraryProvider.shared?.refresh();
         } else if (action === choices[1]) {
             // Reveal the directory or first file
-            await vscode.commands.executeCommand('revealFileInOS', Uri.file(movedIpaPaths[0]));
+            await vscode.commands.executeCommand('revealFileInOS', Uri.file(movedPaths[0]));
         }
     }
 
+    /**
+     * Dump strings out of every binary in an unpacked app — Mach-O images for
+     * iOS, native libraries and DEX bytecode for Android — then open search
+     * scoped to the results.
+     */
     @cmd('tweakstudio.app.generateStrings')
     async generateStringsFiles(args: CmdArgs) {
-        const appPath = await this.getAppPath(args.uri);
-        if (!appPath) return;
+        const bundlePath = await this.getUnpackedBundlePath(args.uri);
+        if (!bundlePath) return;
 
-        const machoFiles = this.findMachOFiles(appPath);
-        if (machoFiles.length === 0) {
-            window.showInformationMessage('No Mach-O binaries found in .app bundle');
+        const android = isUnpackedApk(bundlePath);
+        const binaries = android ? findAndroidBinaries(bundlePath) : findMachOFiles(bundlePath);
+
+        if (binaries.length === 0) {
+            window.showInformationMessage(
+                android
+                    ? 'No native libraries or DEX files found in the unpacked APK'
+                    : 'No Mach-O binaries found in .app bundle'
+            );
             return;
         }
 
-        for (const machoPath of machoFiles) {
-            const stringsPath = `${machoPath}.strings`;
-            await Util.shell('sh', ['-c', `strings '${machoPath}' > '${stringsPath}'`]);
+        for (const binaryPath of binaries) {
+            const stringsPath = `${binaryPath}.strings`;
+            await Util.shell('sh', ['-c', `strings '${binaryPath}' > '${stringsPath}'`]);
         }
 
-        window.showInformationMessage(`Generated ${machoFiles.length} .strings file(s)`);
+        window.showInformationMessage(`Generated ${binaries.length} .strings file(s)`);
 
-        // Focus search pane scoped to the .app folder, filtering to *.strings files
+        // Focus search pane scoped to the bundle, filtering to *.strings files
         await vscode.commands.executeCommand('workbench.action.findInFiles', {
-            filesToInclude: `${appPath}/**/*.strings`,
+            filesToInclude: `${bundlePath}/**/*.strings`,
             triggerSearch: false,
         });
     }
 
-    private findMachOFiles(dir: string): string[] {
-        const results: string[] = [];
-
-        const isMachO = (filePath: string): boolean => {
-            try {
-                const buf = Buffer.alloc(4);
-                const fd = fs.openSync(filePath, 'r');
-                const bytesRead = fs.readSync(fd, buf, 0, 4, 0);
-                fs.closeSync(fd);
-                if (bytesRead < 4) return false;
-                const b0 = buf[0], b1 = buf[1], b2 = buf[2], b3 = buf[3];
-                return (
-                    (b0 === 0xCE && b1 === 0xFA && b2 === 0xED && b3 === 0xFE) || // MH_MAGIC 32-bit LE
-                    (b0 === 0xFE && b1 === 0xED && b2 === 0xFA && b3 === 0xCE) || // MH_CIGAM 32-bit BE
-                    (b0 === 0xCF && b1 === 0xFA && b2 === 0xED && b3 === 0xFE) || // MH_MAGIC_64 LE
-                    (b0 === 0xFE && b1 === 0xED && b2 === 0xFA && b3 === 0xCF) || // MH_CIGAM_64 BE
-                    (b0 === 0xCA && b1 === 0xFE && b2 === 0xBA && b3 === 0xBE) || // FAT_MAGIC
-                    (b0 === 0xBE && b1 === 0xBA && b2 === 0xFE && b3 === 0xCA)    // FAT_CIGAM
-                );
-            } catch {
-                return false;
-            }
-        };
-
-        const walk = (currentDir: string) => {
-            try {
-                for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
-                    const fullPath = path.join(currentDir, entry.name);
-                    if (entry.isDirectory()) {
-                        walk(fullPath);
-                    } else if (entry.isFile() && isMachO(fullPath)) {
-                        results.push(fullPath);
-                    }
-                }
-            } catch { /* skip inaccessible dirs */ }
-        };
-
-        walk(dir);
-        return results;
-    }
-
     // Path resolution //
-
 
     private async getIPAPath(uri?: Uri): Promise<string | undefined> {
         const ipaUri = uri ?? await this.promptForIPAFile();
@@ -285,6 +278,19 @@ export class IPACommands extends Commands {
         return appPath;
     }
 
+    /** Accepts either an iOS .app bundle or an unpacked APK directory. */
+    private async getUnpackedBundlePath(uri?: Uri): Promise<string | undefined> {
+        if (uri && isUnpackedApk(uri.fsPath)) {
+            if (!fs.existsSync(uri.fsPath) || !fs.statSync(uri.fsPath).isDirectory()) {
+                window.showErrorMessage('Selected unpacked APK does not exist or is not a directory');
+                return undefined;
+            }
+            return uri.fsPath;
+        }
+
+        return this.getAppPath(uri);
+    }
+
     private getAppPathForIPA(ipaPath: string): string {
         const ipaDir = path.dirname(ipaPath);
         const ipaBasename = path.basename(ipaPath, '.ipa');
@@ -295,35 +301,6 @@ export class IPACommands extends Commands {
         const appDir = path.dirname(appPath);
         const appBasename = path.basename(appPath, '.app');
         return path.join(appDir, `${appBasename}-repack.ipa`);
-    }
-
-    // Overwrite confirmation //
-
-    private async confirmOverwrite(targetPath: string, _itemType: string): Promise<boolean> {
-        if (!fs.existsSync(targetPath)) {
-            return true;
-        }
-
-        const filename = path.basename(targetPath);
-        const overwrite = await window.showWarningMessage(
-            `${filename} already exists. Overwrite?`,
-            { modal: true },
-            'Overwrite',
-            'Cancel'
-        );
-
-        if (overwrite !== 'Overwrite') {
-            return false;
-        }
-
-        // Remove existing item
-        if (fs.statSync(targetPath).isDirectory()) {
-            await Util.shell('rm', ['-rf', targetPath]);
-        } else {
-            fs.unlinkSync(targetPath);
-        }
-
-        return true;
     }
 
     // IPA extraction //
@@ -338,7 +315,7 @@ export class IPACommands extends Commands {
             const extractedAppPath = await this.findAppInPayload(tempDir);
             await Util.shell('mv', [extractedAppPath, appPath]);
         } finally {
-            this.cleanupTempDir(tempDir);
+            cleanupTempDir(tempDir);
         }
     }
 
@@ -372,156 +349,20 @@ export class IPACommands extends Commands {
             await Util.shell('cp', ['-R', appPath, payloadDir]);
             await Util.shell('sh', ['-c', `cd "${tempDir}" && zip -qr "${ipaPath}" Payload`]);
         } finally {
-            this.cleanupTempDir(tempDir);
+            cleanupTempDir(tempDir);
         }
     }
 
-    // Utilities //
-
-    private cleanupTempDir(tempDir: string): void {
-        if (fs.existsSync(tempDir)) {
-            fs.rmSync(tempDir, { recursive: true, force: true });
-        }
-    }
-
-    private async revealInFinder(filePath: string, action: string): Promise<void> {
-        const filename = path.basename(filePath);
-        window.showInformationMessage(`Successfully ${action} to ${filename}`);
-        await vscode.commands.executeCommand('revealFileInOS', Uri.file(filePath));
-    }
-
-    // Move-to-library IPA discovery //
-
-    /**
-     * Shows a quick-pick of IPAs found at the top level of the Desktop and
-     * Downloads folders, ordered so the one most likely to have been just
-     * downloaded, moved, or modified appears first. A title-bar button lets
-     * the user browse the filesystem for an IPA instead. Supports selecting
-     * multiple IPAs at once.
-     */
-    private async promptForIPAsToMove(): Promise<Uri[] | undefined> {
-        return new Promise<Uri[] | undefined>((resolve) => {
-            const quickPick = window.createQuickPick<vscode.QuickPickItem>();
-            quickPick.title = 'Move IPA(s) to IPA Library';
-            quickPick.placeholder = 'Select IPA(s) from your Desktop or Downloads, or browse for one…';
-            quickPick.canSelectMany = true;
-            quickPick.matchOnDescription = true;
-
-            const browseButton: vscode.QuickInputButton = {
-                iconPath: new vscode.ThemeIcon('folder-opened'),
-                tooltip: 'Browse for IPA…'
-            };
-            quickPick.buttons = [browseButton];
-
-            quickPick.items = this.discoverRecentIPAs().map(ipa => ({
-                label: path.basename(ipa.path),
-                description: `${ipa.source} · ${this.formatRelativeTime(ipa.recency)}`,
-                detail: ipa.path,
-            }));
-
-            // Guards resolving with `undefined` from onDidHide once we've
-            // committed to browsing, since the dialog result arrives later.
-            let didBrowse = false;
-
-            quickPick.onDidTriggerButton((button) => {
-                if (button !== browseButton) return;
-                didBrowse = true;
-                quickPick.hide();
-                this.browseForIPAs().then(resolve);
-            });
-
-            quickPick.onDidAccept(() => {
-                const uris = quickPick.selectedItems
-                    .filter(item => item.detail)
-                    .map(item => Uri.file(item.detail!));
-                quickPick.hide();
-                resolve(uris.length > 0 ? uris : undefined);
-            });
-
-            quickPick.onDidHide(() => {
-                quickPick.dispose();
-                if (!didBrowse) resolve(undefined);
-            });
-
-            quickPick.show();
-        });
-    }
-
-    /**
-     * Enumerates `.ipa` files at the top level (non-recursive) of the Desktop
-     * and Downloads folders, newest-interaction first. "Interaction" is the
-     * most recent of the file's content-modification, metadata-change (e.g. a
-     * move/rename), and creation times, so a freshly downloaded or just-moved
-     * IPA floats to the top.
-     */
-    private discoverRecentIPAs(): { path: string; source: string; recency: number }[] {
-        const sources = [
-            { dir: path.join(os.homedir(), 'Desktop'), source: 'Desktop' },
-            { dir: path.join(os.homedir(), 'Downloads'), source: 'Downloads' },
-        ];
-
-        const results: { path: string; source: string; recency: number }[] = [];
-
-        for (const { dir, source } of sources) {
-            let entries: fs.Dirent[];
-            try {
-                entries = fs.readdirSync(dir, { withFileTypes: true });
-            } catch {
-                continue; // Folder missing or inaccessible
-            }
-
-            for (const entry of entries) {
-                if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.ipa')) continue;
-
-                const fullPath = path.join(dir, entry.name);
-                try {
-                    const stat = fs.statSync(fullPath);
-                    const recency = Math.max(stat.mtimeMs, stat.ctimeMs, stat.birthtimeMs);
-                    results.push({ path: fullPath, source, recency });
-                } catch { /* skip unreadable files */ }
-            }
-        }
-
-        results.sort((a, b) => b.recency - a.recency);
-        return results;
-    }
-
-    private async browseForIPAs(): Promise<Uri[] | undefined> {
-        const result = await window.showOpenDialog({
-            canSelectFiles: true,
-            canSelectFolders: false,
-            canSelectMany: true,
-            filters: {
-                'IPA Files': ['ipa'],
-                'All Files': ['*']
-            },
-            title: 'Select IPA file(s) to add to library'
-        });
-
-        return result && result.length > 0 ? result : undefined;
-    }
-
-    private formatRelativeTime(epochMs: number): string {
-        const seconds = Math.max(0, Math.floor((Date.now() - epochMs) / 1000));
-        const minutes = Math.floor(seconds / 60);
-        const hours = Math.floor(minutes / 60);
-        const days = Math.floor(hours / 24);
-
-        if (days > 30) return new Date(epochMs).toLocaleDateString();
-        if (days >= 1) return `${days} day${days === 1 ? '' : 's'} ago`;
-        if (hours >= 1) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
-        if (minutes >= 1) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
-        return 'just now';
-    }
+    // Prompts //
 
     private async promptForIPAFile(): Promise<Uri | undefined> {
-        return this.showRecentsQuickPick(
-            IPACommands.RECENTS_IPA_KEY,
-            'Select IPA file to unpack',
-            'Choose a recent IPA or browse for one',
-            'Browse for IPA...',
-            'Recent IPAs',
-            async () => {
+        return showRecentsQuickPick({
+            recentsKey: IPACommands.RECENTS_IPA_KEY,
+            title: 'Select IPA file to unpack',
+            placeholder: 'Choose a recent IPA or browse for one',
+            browseLabel: 'Browse for IPA...',
+            recentsSectionLabel: 'Recent IPAs',
+            browseCallback: async () => {
                 const result = await window.showOpenDialog({
                     canSelectFiles: true,
                     canSelectFolders: false,
@@ -534,18 +375,18 @@ export class IPACommands extends Commands {
                 });
                 return result?.[0];
             },
-            '**/*.ipa'
-        );
+            filePattern: '**/*.ipa',
+        });
     }
 
     private async promptForAppBundle(): Promise<Uri | undefined> {
-        return this.showRecentsQuickPick(
-            IPACommands.RECENTS_APP_KEY,
-            'Select .app bundle to pack',
-            'Choose a recent .app bundle or browse for one',
-            'Browse for .app Bundle...',
-            'Recent .app Bundles',
-            async () => {
+        return showRecentsQuickPick({
+            recentsKey: IPACommands.RECENTS_APP_KEY,
+            title: 'Select .app bundle to pack',
+            placeholder: 'Choose a recent .app bundle or browse for one',
+            browseLabel: 'Browse for .app Bundle...',
+            recentsSectionLabel: 'Recent .app Bundles',
+            browseCallback: async () => {
                 const result = await window.showOpenDialog({
                     canSelectFiles: false,
                     canSelectFolders: true,
@@ -554,123 +395,9 @@ export class IPACommands extends Commands {
                 });
                 return result?.[0];
             },
-            '**/*.app/Info.plist'
-        );
-    }
-
-    private async showRecentsQuickPick(
-        recentsKey: string,
-        title: string,
-        placeholder: string,
-        browseLabel: string,
-        recentsSectionLabel: string,
-        browseCallback: () => Promise<Uri | undefined>,
-        filePattern: string
-    ): Promise<Uri | undefined> {
-        return new Promise<Uri | undefined>((resolve) => {
-            const quickPick = window.createQuickPick<vscode.QuickPickItem>();
-            quickPick.title = title;
-            quickPick.placeholder = placeholder;
-            quickPick.busy = true;
-
-            const removeButton: vscode.QuickInputButton = {
-                iconPath: new vscode.ThemeIcon('close'),
-                tooltip: 'Remove from recents'
-            };
-
-            const updateItems = async () => {
-                quickPick.busy = true;
-                const recents = RecentsManager.getRecentPaths(recentsKey);
-                const recentSet = new Set(recents);
-                const items: vscode.QuickPickItem[] = [];
-
-                // Add recents section
-                if (recents.length > 0) {
-                    items.push({ label: recentsSectionLabel, kind: vscode.QuickPickItemKind.Separator });
-
-                    for (const recentPath of recents) {
-                        const basename = path.basename(recentPath);
-                        const relativePath = RecentsManager.getWorkspaceRelativePath(recentPath);
-
-                        items.push({
-                            label: basename,
-                            description: relativePath ?? recentPath,
-                            detail: recentPath,
-                            buttons: [removeButton]
-                        });
-                    }
-                }
-
-                // Find all matching files in workspace
-                const workspaceFiles = await vscode.workspace.findFiles(filePattern, '**/node_modules/**');
-
-                // If searching for .app bundles (via Info.plist), extract the .app directory path
-                const resolvedPaths = workspaceFiles.map(uri => {
-                    if (filePattern.includes('/Info.plist')) {
-                        // Remove /Info.plist to get the .app directory
-                        return path.dirname(uri.fsPath);
-                    }
-                    return uri.fsPath;
-                });
-
-                const nonRecentFiles = resolvedPaths.filter(filePath => !recentSet.has(filePath));
-
-                if (nonRecentFiles.length > 0) {
-                    if (recents.length > 0) {
-                        items.push({ label: '', kind: vscode.QuickPickItemKind.Separator });
-                    }
-                    items.push({ label: 'Workspace Files', kind: vscode.QuickPickItemKind.Separator });
-
-                    for (const filePath of nonRecentFiles) {
-                        const basename = path.basename(filePath);
-                        const relativePath = RecentsManager.getWorkspaceRelativePath(filePath);
-
-                        items.push({
-                            label: basename,
-                            description: relativePath ?? filePath,
-                            detail: filePath,
-                        });
-                    }
-                }
-
-                items.push({ label: browseLabel, alwaysShow: true });
-                quickPick.items = items;
-                quickPick.busy = false;
-            };
-
-            updateItems();
-
-            quickPick.onDidAccept(() => {
-                const selected = quickPick.selectedItems[0];
-                if (!selected) {
-                    quickPick.hide();
-                    resolve(undefined);
-                    return;
-                }
-
-                if (selected.label === browseLabel) {
-                    quickPick.hide();
-                    browseCallback().then(resolve);
-                } else {
-                    quickPick.hide();
-                    resolve(Uri.file(selected.detail!));
-                }
-            });
-
-            quickPick.onDidTriggerItemButton(async (event) => {
-                const item = event.item;
-                if (item.detail) {
-                    await RecentsManager.removeRecent(recentsKey, item.detail);
-                    await updateItems();
-                }
-            });
-
-            quickPick.onDidHide(() => {
-                quickPick.dispose();
-                resolve(undefined);
-            });
-
-            quickPick.show();
+            // Every bundle has an Info.plist at its root, so it identifies the folder.
+            filePattern: '**/*.app/Info.plist',
+            resolveWorkspaceMatch: filePath => path.dirname(filePath),
         });
     }
 }
