@@ -98,11 +98,12 @@ export class IPACommands extends Commands {
             return;
         }
 
-        // Get archive paths from args or prompt user
-        let sourceUris: Uri[] = [];
-        if (args.uri) {
-            sourceUris = [args.uri];
-        } else {
+        // Get archive paths from the explorer selection or prompt user.
+        // The menu's when clause only checks the clicked item, so filter the rest.
+        let sourceUris = args.uris.filter(uri =>
+            ARCHIVE_EXTENSIONS.includes(path.extname(uri.fsPath).toLowerCase())
+        );
+        if (!sourceUris.length) {
             const selected = await promptForArchivesToMove({
                 title: 'Move IPA/APK(s) to App Library',
                 placeholder: 'Select IPA/APK(s) from your Desktop or Downloads, or browse for one…',
