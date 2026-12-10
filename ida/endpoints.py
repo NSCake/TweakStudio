@@ -1,7 +1,7 @@
 #
 #  endpoints.py
 #  Tweak Studio
-#  
+#
 #  Created by Tanner Bennett on 2021-06-22
 #  Copyright (c) 2021 Tanner Bennett. All rights reserved.
 #
@@ -34,7 +34,7 @@ class Shutdown:
 @Endpoint
 class Save:
     PATH = "/save"
-    
+
     @classmethod
     def run(cls, outfile):
         save_database(outfile.encode("utf-8") if outfile else '', 0)
@@ -93,33 +93,33 @@ class ListStrings:
             return cls.stringsInSegments(segment_names)
         else:
             return cls.cAndCFStrings()
-    
+
     @classmethod
     def cAndCFStrings(cls):
         cfstrings = sark.Segment(name="__cfstring")
         cstrings = sark.Segment(name="__cstring")
         props = sark.Segment(name='__objc_const')
         ivars = sark.Segment(name='__objc_ivar')
-        
+
         strings = []
         for line in cstrings.lines:
-            
+
             if line.is_string:
                 skip = False
                 strAddr = line.startEA
                 segName = cstrings.name
-                
+
                 for xr in line.drefs_to:
                     if cfstrings.containsEA(xr):
                         strAddr = xr
                         segName = cfstrings.name
-                    
+
                     # Skip ivars and properties
                     elif ivars.containsEA(xr) or props.containsEA(xr):
                         skip = True
-                    
+
                     break
-                
+
                 if not skip:
                     strings.append(
                         {
@@ -128,17 +128,17 @@ class ListStrings:
                             "segment": segName,
                         }
                     )
-                
+
         return strings
-        
-        
+
+
     @classmethod
     def stringsInSegments(cls, segment_names):
         # type:(list[str]) -> list
         strings = []
         for sname in segment_names:
             seg = sark.Segment(name=str(sname)) # sname is type 'unicode' here???
-        
+
             for line in seg.lines:
                 if line.is_string:
                     strings.append(
@@ -148,22 +148,22 @@ class ListStrings:
                             "segment": sname,
                         }
                     )
-        
+
         return strings
 
 @Endpoint
 class ListSelectorXRefs:
     PATH = "/sel_xrefs"
-    
+
     @classmethod
     def run(cls, string_address):
         selrefs = sark.Segment(name='__objc_selrefs')
-        
+
         # Get the line for this selector
         line = sark.Line(ea=string_address)
         if not line:
             return []
-        
+
         # Enumerate all references to this selector
         for xr in line.xrefs_to:
             sel = sark.Line(ea=xr.frm)
@@ -182,12 +182,12 @@ class ListSelectorXRefs:
                         if line.bytes[0:-1] in lineContent:
                             results[lineno] = data
                         # TODO: return all matches in another part of the response
-                
+
                 return results.values()
-        
+
         # Probably not a selector, or has no references
         return []
-                    
+
 @Endpoint
 class ListXrefs:
     PATH = "/xrefs"
@@ -197,7 +197,7 @@ class ListXrefs:
         line = sark.Line(ea=address)
         if not line:
             return []
-        
+
         # Enumerate all references to this address
         results = {}
         for ref in line.drefs_to:
@@ -205,19 +205,19 @@ class ListXrefs:
             # Store first ref for each line number
             if data and not lineno in results:
                 results[lineno] = data
-        
+
         return results.values()
 
 @Endpoint
 class SymbolForAddress:
     PATH = "/symbolicate"
-    
+
     @classmethod
     def run(cls, addr):
         line = sark.Line(ea=addr)
         if line:
             return line.name
-        
+
         return None
 
 @Endpoint
@@ -228,11 +228,11 @@ class DecompileProcedure:
     def run(cls, procedure_address):
         # if not init_hexrays_plugin(PLUGIN_PROC):
         #     raise Exception("Plugin or script not compatible with decompiler")
-            
+
         if not procedure_address:
             raise Exception("did not specify procedure address")
 
-        procedure_candidate = sark.Function(ea=procedure_address)        
+        procedure_candidate = sark.Function(ea=procedure_address)
         if procedure_candidate:
             cfunc = decompile(procedure_address) # type: cfuncptr_t
             return str(cfunc)
@@ -245,20 +245,20 @@ class ListProcedureCTreeItems:
 
     @classmethod
     def run(cls, addr):
-        
+
         # Map line numbers to groups of citems per line
         # linesToCItems = {}
         # for lineNumber in range(psc.size()):
         #     lineText = psc[lineNumber].line
         #     # Parse out citem indexes from the line's tags
         #     linesToCItems[lineNumber] = du.lex_citem_indexes(lineText)
-        
+
         return []
 
 @Endpoint
 class ExprTypeUnderCursor:
     PATH = "/expr_at_pos"
-    
+
     @classmethod
     def run(cls, addr, line, col):
         cfunc, psc = ida.decomp(addr)
@@ -276,7 +276,7 @@ class ExprTypeUnderCursor:
                     'obj_ea': obj_ea,
                 }
             }
-        
+
         # No expr under cursor
         return {'type': -1}
 
@@ -293,7 +293,7 @@ class DisassembleProcedure:
 
         proc_name = idc.get_func_name(proc_address)
         proc = sark.Function(name=proc_name, address=proc_address)
-        
+
         if proc:
             for line in proc.lines:
                 disassembly += line.disasm + "\n"
@@ -303,32 +303,32 @@ class DisassembleProcedure:
 @Endpoint
 class PerformEditorAction:
     PATH = "/editor_action"
-    
+
     @classmethod
     def run(cls, action, args):
         if not action:
             return None
-        
+
         if action == EditorAction.addComment:
             funcAddr = args['funcAddr']
             lineno = args['line']
             comment = args['comment']
-            
+
             # Cannot comment function itself
             if lineno == 0:
                 return False
-            
+
             cfunc, linesToCItems, _, _ = ida.citemData(funcAddr)
-            
+
             lineItems = linesToCItems[lineno]
             if lineItems.count > 0: # Some lines have no tree items
                 lastCItemIdx = lineItems.pop()
                 lineEA = cfunc.treeitems[lastCItemIdx].ea
-                
+
                 return ida.create_comment(cfunc, lineEA, comment.encode("utf-8"))
-            
+
             return False
-            
+
         elif action == EditorAction.renameVar:
             # lineno = args.line
             # col = args.col
@@ -336,18 +336,18 @@ class PerformEditorAction:
             itemIdx = args['idx']
             name = args['name']
             clear = args['clear']
-            
+
             window = open_pseudocode(funcAddr, False) # type: vdui_t
             cfunc = decompile(funcAddr) # type: cfuncptr_t
             return window.rename_lvar(cfunc.lvars[itemIdx], name.encode("utf-8"), not clear)
-        
+
         else:
             return False
 
 @Endpoint
 class dbg_LineData:
     PATH = "/line_data"
-    
+
     @classmethod
     def run(cls, addr, line):
         cfunc, psc = ida.decomp(addr)

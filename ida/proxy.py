@@ -53,33 +53,33 @@ class RequestHandler(https.BaseHTTPRequestHandler):
                 except Exception as e:
                     error = str(e) + '\n' + traceback.format_exc()
                     self.respond(500, None, error)
-                
+
                 if wantsShutdown():
                     def _shutdown():
                         self.server.shutdown()
                     thread.start_new_thread(_shutdown, ())
-                
+
                 break
         else:
             self.respond(404, None, "Unknown endpoint: " + self.path)
-    
+
     def respond(self, status, data, error=None):
         response = {"data": data}
         if error:
             response["error"] = error
-        
+
         self.send_response(status)
         self.send_header("Content-type", "application/json")
         self.end_headers()
         self.wfile.write(json.dumps(response, default=lambda o: '').encode("utf-8"))
-            
+
 
 
 if __name__ == "__main__":
 
     # Create server with first available port
     server = https.HTTPServer(("", 0), RequestHandler)
-    
+
     # Notify extension of our port
     myPort = server.server_address[1]
     callback = http.client.HTTPConnection('localhost', int(os.environ["EXT_PORT"]))

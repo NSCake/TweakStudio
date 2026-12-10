@@ -36,5 +36,5 @@ if hopper_code_obj_identity:
             int(datetime.datetime.now().timestamp()),
         ),
     )
-    
+
     connection.commit()

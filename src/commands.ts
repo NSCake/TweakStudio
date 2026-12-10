@@ -32,12 +32,12 @@ const IDAFamily: DisassemblerFamily = {
 
 export class Commands extends CommandsBase {
     static shared = new Commands();
-    
+
     async showXrefPicker(refs: Xref[]) {
         const cmd = (await Util.pickFrom(refs)).action;
         return commands.executeCommand(cmd.command, ...(cmd.arguments ?? []));
     }
-    
+
     // Open a new document/database/binary in Hopper or IDA
     @cmd('tweakstudio.open')
     async openAnything(args?: CmdArgs) {
@@ -63,7 +63,7 @@ export class Commands extends CommandsBase {
             "Simulator binary save location not yet configured",
             "Choose save location"
         );
-        
+
         try {
             const developer = await Util.getDeveloperDirectory();
             const runtimeRootComponents = [
@@ -106,13 +106,13 @@ export class Commands extends CommandsBase {
             window.showErrorMessage('Cannot delete unsaved project');
         }
     }
-    
+
     // For debugging, quickly open a dummy binary
-    @cmd('hopper.open-test') 
+    @cmd('hopper.open-test')
     hopperOpenTest() {
         DocumentManager.shared.startNewClient(HopperBootstrap.testBinary, HopperFamily);
     }
-    @cmd('ida.open-test') 
+    @cmd('ida.open-test')
     idaOpenTest() {
         DocumentManager.shared.startNewClient(HopperBootstrap.testBinary, IDAFamily);
     }
@@ -134,19 +134,19 @@ export class Commands extends CommandsBase {
         const uri = Uri.parse(path).with({ scheme: 'ida', authority: port });
         DocumentManager.shared.showDocument(uri, lineno);
     }
-    
+
     // "Clean" a pseudocode document
     @cmd('tweakstudio.clean-pseudocode')
     cleanPseudocode() {
         DocumentManager.shared.tryCleanPseudocode();
     }
-    
+
     // Reload a pseudocode document
     @cmd('tweakstudio.refresh-pseudocode')
     refreshPseudocode() {
         DocumentManager.shared.refreshActiveDocument();
     }
-    
+
     // Show selrefs from selector strings
     @cmd('ida.show-selrefs')
     async showSelrefs(args: CmdArgs) {
@@ -167,18 +167,18 @@ export class Commands extends CommandsBase {
 
         this.showXrefPicker(refs);
     }
-    
+
     // Add a comment to a virtual document
-    @cmd('ida.add-comment') 
+    @cmd('ida.add-comment')
     idaAddComment() {
         DocumentManager.tryPerformEditorAction<IDAClient>('ida', async (ida, pos) => {
             let token: IDATokenInfo = await ida.getTokenInfoAtPosition(pos);
-            
+
             if (ida.canPerformActionOnToken(EditorAction.addComment, token.type)) {
                 // Prompt for input
                 const comment = await window.showInputBox({ prompt: "Add/edit a comment" });
                 if (!comment) return;
-                
+
                 // Submit the comment
                 console.log(`Adding comment to line ${pos.lineno}`);
                 await DocumentManager.shared.activeClient?.addComment(pos, comment);
@@ -187,16 +187,16 @@ export class Commands extends CommandsBase {
             }
         });
     }
-    
+
     // Rename a variable/symbol in pseudocode
-    @cmd('ida.rename') 
+    @cmd('ida.rename')
     idaRename() {
         DocumentManager.tryPerformEditorAction<IDAClient>('ida', async (ida, pos) => {
             let token: IDATokenInfo = await ida.getTokenInfoAtPosition(pos);
             const options: InputBoxOptions = {
                 prompt: `Rename ${token.typename}`, value: token.data.name
             };
-            
+
             // Rename symbol
             if (ida.canPerformActionOnToken(EditorAction.renameSymbol, token.type)) {
                 DocumentManager.takeInput(options, async (name: string) => {
@@ -214,7 +214,7 @@ export class Commands extends CommandsBase {
             }
         });
     }
-    
+
     // Save a document
     @cmd('tweakstudio.save-document')
     saveDocuemnt(args: CmdArgs) {
@@ -233,14 +233,14 @@ export class Commands extends CommandsBase {
             DocumentManager.shared.saveDocument(doc, uri.fsPath);
         }
     }
-    
+
     // Switch to a new client
     @cmd('tweakstudio.activate-document')
     activateDocument(args: CmdArgs) {
         const doc = args.supplied[0] as REDocument;
         DocumentManager.shared.activateDocument(doc);
     }
-    
+
     // Refresh various views
     @cmd('tweakstudio.refresh-procs')
     refreshProcs() {

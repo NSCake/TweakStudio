@@ -1,7 +1,7 @@
 //
 //  client.ts
 //  Tweak Studio
-//  
+//
 //  Created by Tanner Bennett on 2021-03-04
 //  Copyright © 2021 Tanner Bennett. All rights reserved.
 //
@@ -42,7 +42,7 @@ export enum EditorAction {
     removeVArg,
 }
 
-/** 
+/**
  * We only care about xrefs within functions since we automate
  * the process of finding a selector, finding the matching selref,
  * and then looking at the references in code. Also, we only
@@ -91,44 +91,44 @@ abstract class APIClient {
         this.process = config.process;
         this.baseURL = `http://localhost:${this.port}`;
         // this.baseURL = `http://localhost.charlesproxy.com:${this.port}`;
-        
+
         this.document = new REDocument(config.file, config.scheme);
     }
 
     get id(): string {
         return this.port.toString();
     }
-    
+
     get ida(): IDAClient {
         return this as unknown as IDAClient;
     }
-    
-    get hopper(): HopperClient {        
+
+    get hopper(): HopperClient {
         return this as unknown as HopperClient;
     }
 
     // Private //
-    
+
     protected decode<T>(type: new (...args: any[]) => T, args): T {
         return new type(...args);
     }
-    
+
     // decodeList<T>(type: new (...args: any[]) => T, items: any[], args): T[] {
     //     return items.map(s => this.decode(type, args));
     // }
-    
+
     protected decodeProcedures: (symbols: ProcData[]) => Procedure[] = (items) => {
         return items.map(s => this.decode(Procedure, [this.scheme, s.label, s.decl, s.address, s.segment]));
     }
-    
+
     protected decodeSymbols: (symbols: LabelData[]) => Symbol[] = (items) => {
         return items.map(s => this.decode(Symbol, [this.scheme, s.label, s.address, s.segment]));
     }
-    
+
     protected decodeSelectors: (symbols: LabelData[]) => Symbol[] = (items) => {
         return items.map(s => this.decode(Selector, [this.scheme, s.label, s.address, s.segment]));
     }
-    
+
     protected decodeXrefs: (symbols: XrefData[]) => Xref[] = (items) => {
         return items.map(s => this.decode(Xref, [
             s.address,
@@ -139,17 +139,17 @@ abstract class APIClient {
             s.lineContent.trim()
         ]));
     }
-    
+
     protected decodeSegments: (names: string[]) => Segment[] = (items) => {
         return items.map(s => this.decode(Segment, [s]));
     }
-    
+
     protected decodeToken: (token: any) => IDATokenInfo = (token) => {
         return this.decode(IDATokenInfo, [token.data, token.type, token.idx]);
     }
 
     /** Sends a request with appropriate headers, JSON body, and handles all errors, even in the response. */
-    protected sendRequest<T>(method: string, endpoint: string, params: object): Promise<T> {        
+    protected sendRequest<T>(method: string, endpoint: string, params: object): Promise<T> {
         return fetch.default(this.baseURL + endpoint, {
             method: method,
             headers: {
@@ -157,7 +157,7 @@ abstract class APIClient {
                 'Origin': hostname(),
             },
             body: JSON.stringify(params)
-        }) 
+        })
         .then(response => {
             return response.json();
         })
@@ -192,56 +192,56 @@ abstract class APIClient {
 
         return obj;
     }
-    
+
     // Misc //
-    
+
     executeRawCommand(cmd: string): Promise<string> {
         return this.post(Endpoint.rawCommand, { cmd: cmd })
     }
-    
+
     // List //
-    
+
     listSegments() {
         return this.post<string[]>(Endpoint.listSegments)
             .then(this.decodeSegments);
     }
-    
+
     listProcedures(segment: string = "") {
         return this.post<ProcData[]>(Endpoint.listProcedures, { segment_name: segment })
             .then(this.decodeProcedures);
     }
-    
+
     listStrings(): Promise<Symbol[]> {
         return this.post<LabelData[]>(Endpoint.listStrings)
             .then(this.decodeSymbols);
     }
-    
+
     listSelectors(): Promise<Selector[]> {
         return this.post<LabelData[]>(Endpoint.listStrings, {
             segment_names: ['__objc_methname']
         }).then(this.decodeSelectors);
     }
-    
+
     listSelrefs(stringAddress: number): Promise<Xref[]> {
         return this.post<XrefData[]>(Endpoint.listSelrefs, {
             string_address: stringAddress
         }).then(this.decodeXrefs);
     }
-    
+
     listXrefs(address: number): Promise<Xref[]> {
         return this.post<XrefData[]>(Endpoint.listXrefs, {
             address: address
         }).then(this.decodeXrefs);
     }
-    
+
     // Pseudocode //
-    
+
     decompileProcedure(address: number): Promise<string> {
         return this.post(Endpoint.decompile, { procedure_address: address });
     }
-    
+
     // Editor actions //
-    
+
     canPerformActionOnToken(action: EditorAction, type: IDATokenType): boolean {
         switch (action) {
             case EditorAction.renameVar: return type == IDATokenType.variable;
@@ -254,25 +254,25 @@ abstract class APIClient {
         }
         return false;
     }
-    
+
     addComment(pos: CodeLine, comment: string): Promise<boolean> {
         return this.post(Endpoint.editorAction, { action: EditorAction.addComment, args: {
             funcAddr: pos.funcAddr, line: pos.lineno, comment: comment
         }});
     }
-    
+
     // Document management //
-    
+
     async save(as?: string): Promise<void> {
         await this.post(Endpoint.save, { outfile: as });
-        
+
         // Update file paths if we had a raw binary open before
         if (!this.document.isProject) {
             this.document = new REDocument(as ?? this.document.defaultSaveAs, this.scheme);
             this.filepath = this.document.path;
         }
     }
-    
+
     shutdown(saveOrNot: boolean = false): Promise<void> {
         return this.post(Endpoint.shutdown, { save: saveOrNot });
     }
@@ -284,7 +284,7 @@ export class IDAClient extends APIClient {
             addr: position.funcAddr, line: position.lineno, col: position.col
         }).then(this.decodeToken);
     }
-    
+
     /**
      * Rename a local variable in the given function with the given citem index.
      * Omit newName to clear the previously saved name.

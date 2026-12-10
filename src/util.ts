@@ -1,7 +1,7 @@
 //
 //  util.ts
 //  Tweak Studio
-//  
+//
 //  Created by Tanner Bennett on 2021-06-27
 //  Copyright © 2021 Tanner Bennett. All rights reserved.
 //
@@ -36,16 +36,16 @@ type SplitGetOptions<T> = {
 }
 
 export class Util {
-    
+
     /** Mostly just for debugging */
     static sleep(ms: number): Promise<void> {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
-    
+
     static isObject(value: unknown): value is Record<string, unknown> {
         return !!value && typeof value === 'object' && !Array.isArray(value);
     }
-    
+
     static isString(value: unknown): value is string {
         return typeof value === 'string';
     }
@@ -67,7 +67,7 @@ export class Util {
         components.pop();
         return components.join(splitby);
     }
-    
+
     /**
      * Safely split a string and get the value at the desired index,
      * or return a default value when the desired index is out-of-bounds.
@@ -98,10 +98,10 @@ export class Util {
         if (value) {
             return value;
         }
-        
+
         return Promise.reject();
     }
-    
+
     /** Returns the first element of an array, or rejects if array is empty or undefined */
     static firstOrReject<T>(value: T[] | undefined): T | Promise<T> {
         if (value && value.length > 0) {
@@ -117,7 +117,7 @@ export class Util {
      */
     static async archsForFile(path: string): Promise<string[]> {
         await this.assertBinaryNotEncrypted(path);
-        
+
         return new Promise((resolve, reject) => {
             exec(`lipo -archs '${path}'`, (error, stdout, stderr) => {
                 if (error) {
@@ -131,7 +131,7 @@ export class Util {
             });
         });
     }
-    
+
     /** Make sure this binary isn't fairplay encrpyted, using otool */
     static assertBinaryNotEncrypted(path: string): Promise<void> {
         return new Promise((resolve, reject) => {
@@ -148,7 +148,7 @@ export class Util {
             });
         });
     }
-    
+
     /** Get the Xcode developer directory with xcode-select */
     static getDeveloperDirectory(): Promise<string> {
         return new Promise((resolve, reject) => {
@@ -161,7 +161,7 @@ export class Util {
             });
         });
     }
-    
+
     /** Create a QuickPick with the given choices and options */
     static createQuickPick<T extends QuickPickItem>(choices: T[], options?: QuickPickOptions): QuickPick<T> {
         const quickPick = window.createQuickPick<T>();
@@ -191,18 +191,18 @@ export class Util {
 
                 quickPick.hide();
             });
-            
+
             quickPick.onDidHide(() => quickPick.dispose());
             quickPick.show();
         });
     }
-    
+
     /** Returns one choice, rejects if nothing selected */
     static async pickString(choices: string[], options?: QuickPickOneOptions): Promise<string> {
         const choice = await window.showQuickPick(choices, options);
         return this.valueOrReject(choice);
     }
-    
+
     /** Returns one or more choices, rejects if nothing selected */
     static async pickStrings(choices: string[], options?: QuickPickManyOptions): Promise<string[]> {
         const chosen = await window.showQuickPick(choices, { ...options, canPickMany: true });
@@ -219,7 +219,7 @@ export class Util {
 
         return this.firstOrReject(selection);
     }
-    
+
     /** Select a single file to open, rejects if nothing selected */
     static async selectSingleFile(startIn?: Uri | string): Promise<Uri> {
         const selection = await window.showOpenDialog({
@@ -234,10 +234,10 @@ export class Util {
         if (path.fsPath.endsWith('.app')) {
             return this.selectSingleFile(path);
         }
-        
+
         return path;
     }
-    
+
     /**
      * Returns the folder path for the given setting or rejects and prompts
      * the user to populate the setting with an info message. If the user presses
@@ -257,14 +257,14 @@ export class Util {
         if (value && value !== '') {
             return value;
         }
-        
+
         const choice = await window.showWarningMessage(prompt, action);
         if (choice) {
             value = (await this.selectSingleFolder()).fsPath;
             workspace.getConfiguration(setting).update(key, value);
             return value;
         }
-        
+
         return Promise.reject();
     }
 

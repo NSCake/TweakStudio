@@ -1,7 +1,7 @@
 #
 #  globals.py
 #  Tweak Studio
-#  
+#
 #  Created by Tanner Bennett on 2021-06-22
 #  Copyright (c) 2021 Tanner Bennett. All rights reserved.
 #

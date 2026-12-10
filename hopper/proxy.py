@@ -194,7 +194,7 @@ if __name__ == "__main__":
     # Create server with predefined port
     port = 53963
     httpd = HTTPServer(("", port), RequestHandler)
-    
+
     # Notify extension of our port
     host = 'localhost' + os.environ["EXT_PORT"]
     connection = http.client.HTTPSConnection(host)

@@ -1,7 +1,7 @@
 //
 //  ida.ts
 //  Tweak Studio
-//  
+//
 //  Created by Tanner Bennett on 2021-03-04
 //  Copyright © 2021 Tanner Bennett. All rights reserved.
 //
@@ -26,8 +26,8 @@ export class IDATokenInfo {
 enum IDATokenType {
     empty = 0,
     comma = 1,
-                
-    asg = 2,      //  = 
+
+    asg = 2,      //  =
     asgbor = 3,   // |=
     asgxor = 4,   // ^=
     asgband = 5,  // &=
@@ -41,7 +41,7 @@ enum IDATokenType {
     asgudiv = 13, // /= unsigned
     asgsmod = 14, // %= signed
     asgumod = 15, // %= unsigned
-    
+
     tern = 16,    // ?:
     lor = 17,     // ||
     land = 18,    // &&
@@ -78,7 +78,7 @@ enum IDATokenType {
     lnot = 49,    // !
     bnot = 50,    // ~
     deref = 51,   // * dereference
-    
+
     ref = 52,     // &x
     postinc = 53, // X++
     postdec = 54, // X--
@@ -98,7 +98,7 @@ enum IDATokenType {
     helper = 68,  // arbitrary name
     type = 69,    // arbitrary type
     last = type,  // ?
-    
+
     emptyStmt = 70,
     block = 71,
     expr = 72,

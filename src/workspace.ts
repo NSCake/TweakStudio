@@ -1,7 +1,7 @@
 /*
  * workspace.ts
  * Tweak Studio
- * 
+ *
  * Created by Tanner Bennett on 2025-06-09
  * Copyright © 2025 Tanner Bennett. All rights reserved.
  */
