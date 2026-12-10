@@ -607,7 +607,7 @@
                 "toolReferenceName": "libraryAppInfo",
                 "displayName": "Get App Info",
                 "userDescription": "Summarize an unpacked iOS or Android app.",
-                "modelDescription": "Returns a Markdown summary of an unpacked app. For iOS: name, bundle id, version, architectures, whether the main binary is FairPlay-encrypted, frameworks and notable SDKs, Info.plist details (min OS, SDK, URL schemes, ATS, background modes). For Android: package, versions, SDK levels, ABIs, signing schemes, permissions, components, native libraries, and notable SDKs. Accepts the archive (.ipa/.apk) or unpacked (.app/.unpacked) path; the app must already be unpacked.",
+                "modelDescription": "Returns a Markdown summary of an unpacked app. For iOS: name, bundle id, version, architectures, whether the main binary is FairPlay-encrypted, frameworks and notable SDKs, Info.plist details (min OS, SDK, URL schemes, ATS, background modes). For Android: package, versions, SDK levels, ABIs, signing schemes, permissions, components, native libraries, and notable SDKs. Other installed extensions can append sections. Accepts the archive (.ipa/.apk) or unpacked (.app/.unpacked) path; the app must already be unpacked.",
                 "canBeReferencedInPrompt": true,
                 "icon": "$(info)",
                 "tags": [

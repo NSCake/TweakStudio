@@ -20,6 +20,7 @@ import {
 import { findMachOFiles, findAndroidBinaries } from './lib/binary-scan';
 import { isUnpackedApk } from './lib/apk-info';
 import { LibraryProvider } from '../views/library-provider';
+import { notifyAppUnpacked } from '../extension-api';
 import { libraryLocation, libraryDestinationDir, libraryArchiveName } from './lib/library';
 
 /** The archive types the library accepts. */
@@ -41,6 +42,7 @@ export class IPACommands extends Commands {
             await IPACommands.extractIPA(ipaPath, appPath);
             await Util.removeQuarantine(appPath);
             await RecentsManager.addRecent(IPACommands.RECENTS_IPA_KEY, ipaPath);
+            notifyAppUnpacked({ platform: 'ios', path: appPath, archivePath: ipaPath });
         } catch (error: any) {
             window.showErrorMessage(`Failed to unpack IPA: ${error.message}`);
         }

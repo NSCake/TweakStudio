@@ -18,6 +18,7 @@ import {
     showRecentsQuickPick, confirmOverwrite, revealInFinder, cleanupTempDir,
 } from './lib/archive-ui';
 import { decodeManifest, isUnpackedApk, kDecodedManifestName, kUnpackedApkSuffix } from './lib/apk-info';
+import { notifyAppUnpacked } from '../extension-api';
 
 export class APKCommands extends Commands {
     static readonly RECENTS_APK_KEY = 'tweakstudio.recents.apk';
@@ -35,6 +36,7 @@ export class APKCommands extends Commands {
             await APKCommands.extractAPK(apkPath, unpackedPath);
             await Util.removeQuarantine(unpackedPath);
             await RecentsManager.addRecent(APKCommands.RECENTS_APK_KEY, apkPath);
+            notifyAppUnpacked({ platform: 'android', path: unpackedPath, archivePath: apkPath });
         } catch (error: any) {
             window.showErrorMessage(`Failed to unpack APK: ${error.message}`);
         }

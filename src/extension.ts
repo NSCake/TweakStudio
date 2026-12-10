@@ -26,6 +26,7 @@ import { FilesExcludeCommands } from './commands/files-exclude-commands';
 import { LibraryCommands } from './commands/library-commands';
 import { LibraryProvider } from './views/library-provider';
 import { registerLibraryTools } from './tools/library-tools';
+import { TweakStudioApi, tweakStudioApi } from './extension-api';
 import { RecentsManager } from './recents-manager';
 
 function reloadSettings() {
@@ -54,7 +55,7 @@ const kCommandTypes: (new (...args: any[]) => any)[] = [
 
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
+export function activate(context: vscode.ExtensionContext): TweakStudioApi {
     // Read settings
     reloadSettings();
     // Observe settings changes
@@ -98,6 +99,8 @@ export function activate(context: vscode.ExtensionContext) {
     //     uri: vscode.Uri.file('/path/to/plist'),
     //     format: 'json',
     // });
+
+    return tweakStudioApi;
 }
 
 export function deactivate(context: vscode.ExtensionContext) {

@@ -11,8 +11,9 @@ import { window, commands, Uri } from 'vscode';
 import { Commands } from './commands-base';
 import { cmd, CmdArgs } from '../decorators/cmd-decorators';
 import { LibraryNode, LibraryProvider } from '../views/library-provider';
-import { writeAppInfoDoc } from './lib/app-info';
-import { writeApkInfoDoc } from './lib/apk-info';
+import { gatherAppInfo, writeAppInfoDoc } from './lib/app-info';
+import { gatherApkInfo, writeApkInfoDoc } from './lib/apk-info';
+import { inspectorInfoSections } from '../extension-api';
 
 export class LibraryCommands extends Commands {
 
@@ -54,10 +55,19 @@ export class LibraryCommands extends Commands {
             return;
         }
 
-        // The archive is only needed on Android, to spot v2/v3 signatures.
-        const docPath = node?.platform === 'android'
-            ? await writeApkInfoDoc(appPath, node.archivePath)
-            : await writeAppInfoDoc(appPath);
+        let docPath: string;
+        if (node?.platform === 'android') {
+            // The archive is only needed on Android, to spot v2/v3 signatures.
+            const apk = await gatherApkInfo(appPath, node.archivePath);
+            const sections = await inspectorInfoSections({ platform: 'android', path: appPath, archivePath: node.archivePath });
+            docPath = writeApkInfoDoc(apk, sections);
+        } else {
+            const app = await gatherAppInfo(appPath);
+            const sections = await inspectorInfoSections({
+                platform: 'ios', path: appPath, archivePath: node?.archivePath, mainBinaryPath: app.mainBinaryPath,
+            });
+            docPath = writeAppInfoDoc(app, sections);
+        }
 
         await commands.executeCommand('markdown.showPreview', Uri.file(docPath));
     }
