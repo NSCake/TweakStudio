@@ -165,7 +165,7 @@ export default class IdaBootstrap {
             tempApp.use(express.json());
 
             // Listen for new clients on callbackPort
-            const server = tempApp.listen(callbackPort, () => {
+            const server = tempApp.listen(callbackPort, '127.0.0.1', () => {
                 console.log(`Listening for IDA callback on port ${callbackPort}`);
             });
 

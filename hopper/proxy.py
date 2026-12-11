@@ -198,10 +198,10 @@ if __name__ == "__main__":
 
     # Create server with predefined port
     port = 53963
-    httpd = HTTPServer(("", port), RequestHandler)
+    httpd = HTTPServer(("127.0.0.1", port), RequestHandler)
 
     # Notify extension of our port
-    connection = http.client.HTTPConnection('localhost', int(os.environ["EXT_PORT"]))
+    connection = http.client.HTTPConnection('127.0.0.1', int(os.environ["EXT_PORT"]))
     headers = {'Content-type': 'application/json'}
     body = json.dumps({'port': port})
     connection.request('POST', '/tweakstudio/hopper', body, headers)

@@ -125,7 +125,7 @@ export default class HopperBootstrap {
             const tempApp = express();
 
             // Listen for new clients on callbackPort
-            const server = tempApp.listen(callbackPort, () => {
+            const server = tempApp.listen(callbackPort, '127.0.0.1', () => {
                 console.log(`Listening for Hopper callback on port ${callbackPort}`);
                 server.close();
             });

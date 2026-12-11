@@ -66,11 +66,11 @@ class RequestHandler(https.BaseHTTPRequestHandler):
 if __name__ == "__main__":
 
     # Create server with first available port
-    server = https.HTTPServer(("", 0), RequestHandler)
+    server = https.HTTPServer(("127.0.0.1", 0), RequestHandler)
 
     # Notify extension of our port
     myPort = server.server_address[1]
-    callback = http.client.HTTPConnection('localhost', int(os.environ["EXT_PORT"]))
+    callback = http.client.HTTPConnection('127.0.0.1', int(os.environ["EXT_PORT"]))
     headers = {'Content-type': 'application/json'}
     body = json.dumps({'port': myPort})
     callback.request('POST', '/tweakstudio/ida', body, headers)
