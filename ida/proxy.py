@@ -10,6 +10,7 @@
 #  Demangle inhibitor flags: https://github.com/rcx/ida-scripts/blob/master/cfg/ida.cfg
 #
 
+import contextlib
 import http.client
 import http.server as https
 import json
@@ -75,10 +76,8 @@ if __name__ == "__main__":
     callback.request('POST', '/tweakstudio/ida', body, headers)
 
     # Begin serving requests
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         server.serve_forever()
-    except KeyboardInterrupt:
-        pass
 
     server.server_close()
     idc.qexit(0)

@@ -97,7 +97,7 @@ class ListStrings:
     PATH = "/strings"
 
     @classmethod
-    def run(cls, segment_names = []):
+    def run(cls, segment_names=None):
         if segment_names:
             return cls.stringsInSegments(segment_names)
         else:
@@ -211,7 +211,7 @@ class ListXrefs:
         for xref in XrefsTo(address, XREF_FAR):
             lineno, data = ida.pscDataForAddress(xref.frm)
             # Store first ref for each line of each function
-            if data and not (data['functionAddress'], lineno) in results:
+            if data and (data['functionAddress'], lineno) not in results:
                 results[(data['functionAddress'], lineno)] = data
 
         return list(results.values())

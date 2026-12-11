@@ -8,6 +8,7 @@
 
 from enum import IntEnum
 
+
 class EditorAction(IntEnum):
     renameVar = 1,
     renameSymbol = 2,

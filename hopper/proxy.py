@@ -6,11 +6,16 @@
 #  Copyright (c) 2021 Ethan Arbuckle and Tanner Bennett. All rights reserved.
 #
 
+import contextlib
+import http.client
 import json
-import subprocess
-import logging
 import os
+import subprocess
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+# Hopper may only define its API in the script's globals
+with contextlib.suppress(ImportError):
+    from hopper_api import Document
 
 
 class TerminateHopper:
@@ -139,7 +144,7 @@ class DisassembleProcedure:
                     instr_cursor = basic_block_start
                     while instr_cursor < basic_block.getEndingAddress():
                         instr = segment.getInstructionAtAddress(instr_cursor)
-                        instr_args = [instr.getFormattedArgument(i) for i in xrange(instr.getArgumentCount())]
+                        instr_args = [instr.getFormattedArgument(i) for i in range(instr.getArgumentCount())]
 
                         instr_string = instr.getInstructionString() + "  "
                         instr_string += ", ".join(instr_args)
@@ -196,16 +201,13 @@ if __name__ == "__main__":
     httpd = HTTPServer(("", port), RequestHandler)
 
     # Notify extension of our port
-    host = 'localhost' + os.environ["EXT_PORT"]
-    connection = http.client.HTTPSConnection(host)
+    connection = http.client.HTTPConnection('localhost', int(os.environ["EXT_PORT"]))
     headers = {'Content-type': 'application/json'}
     body = json.dumps({'port': port})
     connection.request('POST', '/tweakstudio/hopper', body, headers)
 
     # Begin serving requests
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         httpd.serve_forever()
-    except KeyboardInterrupt:
-        pass
 
     httpd.server_close()

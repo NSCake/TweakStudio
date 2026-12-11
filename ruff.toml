@@ -1,3 +1,24 @@
+# Lints the IDA and Hopper scripts. Run it with `npm run lint`, which pins the version.
+required-version = ">=0.17.7"
+
+# IDA 7.4, the first IDA with IDAPython for Python 3, runs it on Python 3.6 too,
+# but 3.7 is the oldest Python ruff can target. IDA 8.3 uses whichever Python 3
+# idapyswitch picked, like the Command Line Tools' 3.9.
+target-version = "py37"
+line-length = 120
+
+# The IDA scripts import each other as top-level modules, since IDA runs proxy.py
+# with its folder on sys.path
+src = ["ida", "hopper"]
+
 [lint]
-# Whitespace hygiene only for the IDA/Hopper helper scripts.
-select = ["W291", "W292", "W293"]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "I",    # isort
+    "SIM",  # flake8-simplify
+    "PLE",  # pylint errors
+]

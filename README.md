@@ -29,5 +29,6 @@ Commands are declared in [`commands.jsonc`](commands.jsonc), not in `package.jso
 
 - `npm run compile` (or `watch`) syncs `commands.jsonc` to `package.json` and regenerates [`src/generated/commands.d.ts`](src/generated/commands.d.ts), which makes undeclared `@cmd` IDs a type error. `npx command-kit sync` does the same without building.
 - `npm run lint` fails if `package.json` is out of date with `commands.jsonc`.
+- `npm run lint` also lints the IDA and Hopper scripts with [ruff](https://docs.astral.sh/ruff/), configured in [`ruff.toml`](ruff.toml). It runs a pinned version through `uvx`, so it needs [uv](https://docs.astral.sh/uv/). `npm run lint:fix` fixes what it can.
 - The IDA scripts in [`ida/`](ida) run in IDA's Python 3, and only use IDAPython, not other packages.
 - When running from the debugger, declared commands without a handler are logged to the Tweak Studio output channel.

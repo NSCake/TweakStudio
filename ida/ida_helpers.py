@@ -43,7 +43,7 @@ def safe_getattr(obj, key):
     """`getattr()` without crashing."""
     try:
         return getattr(obj, key)
-    except:
+    except Exception:
         return None
 
 def reflect(obj):

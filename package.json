@@ -721,8 +721,8 @@
         "watch": "webpack --watch",
         "package": "webpack --mode production --devtool hidden-source-map",
         "watch-tests": "npx vitest -w",
-        "lint": "eslint && command-kit check && uvx ruff check",
-        "lint:fix": "eslint --fix && uvx ruff check --fix",
+        "lint": "eslint && command-kit check && uvx ruff@0.17.7 check",
+        "lint:fix": "eslint --fix && uvx ruff@0.17.7 check --fix",
         "test": "vitest run",
         "prepare": "command-kit sync"
     },
