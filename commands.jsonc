@@ -275,6 +275,10 @@
             "title": "Open Main Binary in IDA Pro",
             "palette": false,
             "menus": {
+                "explorer/context": {
+                    "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
                 "view/item/context": {
                     "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryBinary)",
                     "group": "4_tweakstudio@1"
@@ -286,6 +290,10 @@
             "title": "Open Main Binary in Hopper",
             "palette": false,
             "menus": {
+                "explorer/context": {
+                    "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
                 "view/item/context": {
                     "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryBinary)",
                     "group": "4_tweakstudio@2"

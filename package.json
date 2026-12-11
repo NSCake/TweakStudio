@@ -70,6 +70,16 @@
                     "group": "7_modification"
                 },
                 {
+                    "command": "tweakstudio.app.openMainBinaryInIda",
+                    "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
+                {
+                    "command": "tweakstudio.app.openMainBinaryInHopper",
+                    "when": "explorerResourceIsFolder && resourceExtname == .app",
+                    "group": "7_modification"
+                },
+                {
                     "command": "tweakstudio.app.generateStrings",
                     "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .unpacked)",
                     "group": "7_modification"
