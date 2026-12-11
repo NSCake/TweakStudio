@@ -10,14 +10,9 @@ On `.app` bundles and unpacked APKs (`.unpacked` folders) in the Explorer:
 
 - **Generate .strings Files** runs `strings` over every Mach-O binary (or every native library and DEX file of an APK) and opens Search scoped to the results.
 - **Analyze Mach-O Dependencies** (also on `.framework` bundles) graphs which binaries in the bundle load which, as Mermaid, DOT or PNG (`tweakstudio.machoDeps.*` settings).
+- **Open Main Binary in IDA Pro** and **Open Main Binary in Hopper** (on `.app` bundles) open the executable named by the app's Info.plist.
 
-Getting apps, and unpacking, packing and inspecting IPAs and APKs, is the Cr4ckstore extension's (`nscake.cr4ckstore`) job: its App Library replaces the one Tweak Studio had, along with the `tweakstudio.ipa.*` settings and the App Library agent tools. When Cr4ckstore is installed, apps in its App Library also get Tweak Studio's actions:
-
-- **Open Main Binary in IDA Pro** and **Open Main Binary in Hopper**, on unpacked iOS apps and their main binary
-- **Generate .strings Files**, on unpacked iOS and Android apps
-- **Analyze Mach-O Dependencies**, on unpacked iOS apps and their frameworks
-
-Tweak Studio doesn't need Cr4ckstore; without it, these are only in the Explorer (Open Main Binary isn't, since **Open in IDA Pro** and **Open in Hopper** open any file).
+Their commands also take an unpacked app's `path` (or a `uri`) as a named argument, so other extensions can offer them on their own views.
 
 ## Requirements
 
@@ -47,7 +42,7 @@ Commands are declared in [`commands.jsonc`](commands.jsonc), not in `package.jso
 - `npm run lint` also lints the IDA and Hopper scripts with [ruff](https://docs.astral.sh/ruff/), configured in [`ruff.toml`](ruff.toml). It runs a pinned version through `uvx`, so it needs [uv](https://docs.astral.sh/uv/). `npm run lint:fix` fixes what it can.
 - The IDA scripts in [`ida/`](ida) run in IDA's Python 3, and only use IDAPython, not other packages.
 - When running from the debugger, declared commands without a handler are logged to the Tweak Studio output channel.
-- The commands for unpacked apps add `view/item/context` menus to Cr4ckstore's `cr4ckstore.apps` view, keyed on its rows' context values (`libraryApp`, `libraryUnpackedApk`, `libraryBinary`, `libraryFramework`; see `src/api.ts` in Cr4ckstore). Those menus pass the row, a `LibraryItem` with the `path` it stands for, so the handlers take the target from [`targetPath()`](src/commands/lib/targets.ts): the Explorer's `Uri`, a library row, or a named `uri`, `path` or `node` argument, like `executeCommand('tweakstudio.app.generateStrings', { path })`. Cr4ckstore is optional, so there's no `extensionDependencies`; without it the menus never show.
+- The commands for unpacked apps take their target from [`targetPath()`](src/commands/lib/targets.ts): the Explorer's `Uri`, a tree row with a `path`, or a named `uri`, `path` or `node` argument, like `executeCommand('tweakstudio.app.generateStrings', { path })`.
 
 ### Testing
 
