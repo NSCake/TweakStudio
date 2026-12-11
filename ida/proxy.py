@@ -6,58 +6,43 @@
 #  Originated from file created by Ethan Arbuckle on 2021-03-05
 #  Copyright (c) 2021 Ethan Arbuckle and Tanner Bennett. All rights reserved.
 #
-#  References and libraries used:
+#  References used:
 #  Demangle inhibitor flags: https://github.com/rcx/ida-scripts/blob/master/cfg/ida.cfg
-#  Sark: https://github.com/tmr232/Sark
-#  FIDL: https://github.com/fireeye/FIDL
 #
 
-import json
-import traceback
 import http.client
-import os
 import http.server as https
-import idc as idc
+import json
+import os
+import threading
+import traceback
 
-try:
-    import thread
-except ImportError:
-    import dummy_thread as thread
+import idc
+from ida_auto import auto_wait
+from ida_loader import load_plugin
 
-from globals import wantsShutdown
 from endpoints import kEndpoints
-
-from idaapi import load_plugin, autoWait
+from globals import wantsShutdown
 
 load_plugin('hexx64')
 load_plugin('hexarm64')
-autoWait()
+auto_wait()
 
 class RequestHandler(https.BaseHTTPRequestHandler):
     def do_POST(self):
-        global wantsShutdown
         content_length = int(self.headers.get("Content-Length", 0))
         posted_data = json.loads(self.rfile.read(content_length)) if content_length > 0 else {}
-
-        data_response = None
-        error = None
 
         for handler in kEndpoints:
             if self.path == handler.PATH:
                 try:
-                    data_response = handler.run(**posted_data)
-                    self.respond(200, data_response)
-                except TypeError as e:
-                    error = str(e) + '\n' + traceback.format_exc()
-                    self.respond(500, None, error)
+                    self.respond(200, handler.run(**posted_data))
                 except Exception as e:
-                    error = str(e) + '\n' + traceback.format_exc()
-                    self.respond(500, None, error)
+                    self.respond(500, None, str(e) + '\n' + traceback.format_exc())
 
                 if wantsShutdown():
-                    def _shutdown():
-                        self.server.shutdown()
-                    thread.start_new_thread(_shutdown, ())
+                    # shutdown() waits for serve_forever() to return, which this thread is running
+                    threading.Thread(target=self.server.shutdown).start()
 
                 break
         else:
@@ -68,10 +53,12 @@ class RequestHandler(https.BaseHTTPRequestHandler):
         if error:
             response["error"] = error
 
+        # Serialize first, so that a response that isn't JSON-serializable, like bytes, is an error
+        body = json.dumps(response).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-type", "application/json")
         self.end_headers()
-        self.wfile.write(json.dumps(response, default=lambda o: '').encode("utf-8"))
+        self.wfile.write(body)
 
 
 

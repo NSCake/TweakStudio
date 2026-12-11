@@ -6,20 +6,46 @@
 #  Copyright (c) 2021 Tanner Bennett. All rights reserved.
 #
 
-import itertools
 import types
 
-import FIDL.decompiler_utils as du
 import ida_typeinf
-from ida_hexrays import *
-from idautils import *
-from idaapi import *
-from idc import *
-import sark
+from ida_bytes import get_strlit_contents
+from ida_funcs import func_t, get_func
+from ida_hexrays import (
+    ITP_ASM,
+    ITP_BRACE1,
+    ITP_BRACE2,
+    ITP_CASE,
+    ITP_COLON,
+    ITP_CURLY1,
+    ITP_CURLY2,
+    ITP_DO,
+    ITP_ELSE,
+    ITP_SEMI,
+    MLI_TYPE,
+    RETRIEVE_ALWAYS,
+    VDI_TAIL,
+    cit_block,
+    clear_cached_cfuncs,
+    cot_var,
+    ctree_item_t,
+    decompile,
+    lvar_saved_info_t,
+    modify_user_lvar_info,
+    treeloc_t,
+)
+from ida_idaapi import BADADDR
+from ida_kernwin import str2ea
+from ida_lines import COLOR_ADDR, COLOR_ADDR_SIZE, COLOR_OFF, COLOR_ON, tag_remove
+from ida_nalt import get_str_type
+from ida_name import demangle_name
+from ida_typeinf import PT_SIL, TINFO_DEFINITE, apply_tinfo, tinfo_t
+from idautils import Names
+from idc import get_func_name, get_name_ea_simple
 
-collections = [dict, list, itertools.imap, types.GeneratorType]
-nonListLists = [itertools.imap, types.GeneratorType]
-excluded = [ida_funcs.func_t]
+collections = [dict, list, map, types.GeneratorType]
+nonListLists = [map, types.GeneratorType]
+excluded = [func_t]
 
 
 def safe_getattr(obj, key):
@@ -36,7 +62,7 @@ def reflect(obj):
 
     cls = type(obj)
 
-    if cls in [str, int, float, bool, long]:
+    if cls in [str, int, float, bool]:
         return obj
 
     if cls in collections:
@@ -133,6 +159,21 @@ def citem_by_pos(psc, lineno, col):
     # Impossible!
     raise Exception("Fatal error in citem_by_pos(): (c: " + str(c) + ", col: " + str(col) + ")")
 
+def lex_citem_indexes(line):
+    # type:(str) -> list[int]
+    """Return the indexes into `cfuncptr_t.treeitems` of the items on a line of pseudocode, from its COLOR_ADDR tags."""
+    indexes = []
+    i = 0
+    while i < len(line) - 1:
+        if line[i] == COLOR_ON and ord(line[i + 1]) == COLOR_ADDR:
+            i += 2
+            indexes.append(int(line[i:i + COLOR_ADDR_SIZE], 16))
+            i += COLOR_ADDR_SIZE
+        else:
+            i += 1
+
+    return indexes
+
 def citemData(funcAddr):
     """
     Return various information about the citems in a given function.
@@ -155,7 +196,7 @@ def citemData(funcAddr):
     for lineNumber in range(psc.size()):
         lineText = psc[lineNumber].line
         # Parse out citem indexes from the line's tags
-        linesToCItems[lineNumber] = du.lex_citem_indexes(lineText)
+        linesToCItems[lineNumber] = lex_citem_indexes(lineText)
 
     # Citem indexes to line numbers
     citemsToLines = {} # type: dict[int, int]
@@ -206,8 +247,8 @@ def pscData(cfunc, addr, line):
     name = get_func_name(cfunc.entry_ea)
     return {
         "address": addr,
-        "functionName": demangle_name(name, 8) or name,
-        "functionDecl": demangle_name(name, 0) or name,
+        "functionName": demangle(name, 8),
+        "functionDecl": demangle(name),
         "functionAddress": cfunc.entry_ea,
         "lineNumber": line + 1,
         "lineContent": tag_remove(cfunc.get_pseudocode()[line].line),
@@ -237,6 +278,11 @@ def pscDataForLvarUses(cfunc, idx):
 
     return [uses[line] for line in sorted(uses)]
 
+def demangle(name, disable_mask=0):
+    # type:(str, int) -> str
+    """Return the demangled form of a name, or the name itself if it isn't mangled."""
+    return demangle_name(name, disable_mask) or name
+
 def resolve_address(target):
     # type:(str) -> int
     """
@@ -252,7 +298,7 @@ def resolve_address(target):
         return ea
 
     for ea, name in Names():
-        if name == '_' + target or demangle_name(name, 8) == target:
+        if name == '_' + target or demangle(name, 8) == target:
             return ea
 
     return BADADDR
@@ -288,7 +334,25 @@ def set_global_type(ea, decl):
     clear_cached_cfuncs()
     return True
 
-# Sark extensions #
+# Strings and segments #
+
+def string_at(ea):
+    # type:(int) -> str
+    """Return the contents of the string literal at the given address."""
+    contents = get_strlit_contents(ea, -1, get_str_type(ea)) or b''
+    return contents.decode('utf-8', 'backslashreplace')
+
+def escape(text):
+    # type:(str) -> str
+    """Escape the characters of a string that aren't printable, like newlines, so that it fits on one line."""
+    return ''.join(c if c.isprintable() else c.encode('unicode_escape').decode('ascii') for c in text)
+
+def segment_contains(segment, ea):
+    # type:(segment_t, int) -> bool
+    """Whether the given segment contains the given address; `segment` may be None."""
+    return segment is not None and segment.start_ea <= ea < segment.end_ea
+
+# Comments #
 
 def create_comment(cfunc, addr, comment):
     # type:(cfuncptr_t, int, str) -> bool
@@ -338,19 +402,3 @@ def clear_comment(cfunc, lineno):
     cfunc.set_user_cmt(item.loc, "")
     cfunc.save_user_cmts()
     return True
-
-def segment_containsEA(self, ea):
-    # type:(sark.Segment, sark.Line) -> bool
-    return (ea >= self.startEA) and (ea < self.endEA)
-
-def segment_containsLine(self, line):
-    # type:(sark.Segment, sark.Line) -> bool
-    return (line.startEA >= self.startEA) and (line.startEA < self.endEA)
-
-def function_containsAddress(self, addr):
-    # type:(sark.Function, int) -> bool
-    return (addr >= self.startEA) and (addr < self.endEA)
-
-sark.Segment.containsEA = segment_containsEA
-sark.Segment.containsLine = segment_containsLine
-sark.Function.containsAddress = function_containsAddress

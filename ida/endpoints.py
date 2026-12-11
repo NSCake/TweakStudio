@@ -6,13 +6,19 @@
 #  Copyright (c) 2021 Tanner Bennett. All rights reserved.
 #
 
-from globals import EditorAction, triggerShutdown
+import idc
+from ida_bytes import get_flags, get_item_head, is_strlit
+from ida_funcs import get_func
+from ida_hexrays import cot_ref, cot_var, decompile, open_pseudocode
+from ida_lines import COLOR_ADDR, COLOR_ESC, COLOR_INV, COLOR_OFF, COLOR_ON, tag_remove
+from ida_loader import DBFL_KILL, DBFL_TEMP
+from ida_name import get_name
+from ida_segment import get_segm_by_name
+from ida_xref import XREF_FAR
+from idautils import DataRefsTo, FuncItems, Functions, Heads, Segments, XrefsTo
+
 import ida_helpers as ida
-from ida_hexrays import *
-from idautils import *
-from idaapi import *
-from idc import *
-import sark
+from globals import EditorAction, triggerShutdown
 
 kEndpoints = []
 
@@ -28,7 +34,7 @@ class Shutdown:
     @classmethod
     def run(cls, save):
         triggerShutdown()
-        save_database('', 0 if save else DBFL_KILL | DBFL_TEMP)
+        idc.save_database('', 0 if save else DBFL_KILL | DBFL_TEMP)
         return {}
 
 @Endpoint
@@ -37,7 +43,7 @@ class Save:
 
     @classmethod
     def run(cls, outfile):
-        save_database(outfile.encode("utf-8") if outfile else '', 0)
+        idc.save_database(outfile or '', 0)
         return {}
 
 @Endpoint
@@ -46,7 +52,7 @@ class ListSegments:
 
     @classmethod
     def run(cls):
-        return [segment.name for segment in sark.segments()]
+        return [idc.get_segm_name(ea) for ea in Segments()]
 
 @Endpoint
 class ListProcedures:
@@ -67,15 +73,18 @@ class ListProcedures:
         if not segment_name:
             raise Exception("did not specify a segment name")
 
-        segment = sark.Segment(name=segment_name)
+        segment = get_segm_by_name(segment_name)
+        if not segment:
+            raise Exception("no segment named " + segment_name)
 
         named_procedures = []
-        for function in segment.functions:
+        for ea in Functions(segment.start_ea, segment.end_ea):
+            name = idc.get_func_name(ea)
             named_procedures.append(
                 {
-                    "label": sark.demangle(function.name, 8),
-                    "decl": function.demangled,
-                    "address": function.startEA,
+                    "label": ida.demangle(name, 8),
+                    "decl": ida.demangle(name),
+                    "address": ea,
                     "segment": segment_name,
                     # "obj": reflect(function)
                 }
@@ -96,26 +105,29 @@ class ListStrings:
 
     @classmethod
     def cAndCFStrings(cls):
-        cfstrings = sark.Segment(name="__cfstring")
-        cstrings = sark.Segment(name="__cstring")
-        props = sark.Segment(name='__objc_const')
-        ivars = sark.Segment(name='__objc_ivar')
+        cfstrings = get_segm_by_name("__cfstring")
+        cstrings = get_segm_by_name("__cstring")
+        props = get_segm_by_name('__objc_const')
+        ivars = get_segm_by_name('__objc_ivar')
 
         strings = []
-        for line in cstrings.lines:
+        if not cstrings:
+            return strings
 
-            if line.is_string:
+        for ea in Heads(cstrings.start_ea, cstrings.end_ea):
+
+            if is_strlit(get_flags(ea)):
                 skip = False
-                strAddr = line.startEA
-                segName = cstrings.name
+                strAddr = ea
+                segName = "__cstring"
 
-                for xr in line.drefs_to:
-                    if cfstrings.containsEA(xr):
+                for xr in DataRefsTo(ea):
+                    if ida.segment_contains(cfstrings, xr):
                         strAddr = xr
-                        segName = cfstrings.name
+                        segName = "__cfstring"
 
                     # Skip ivars and properties
-                    elif ivars.containsEA(xr) or props.containsEA(xr):
+                    elif ida.segment_contains(ivars, xr) or ida.segment_contains(props, xr):
                         skip = True
 
                     break
@@ -123,7 +135,7 @@ class ListStrings:
                 if not skip:
                     strings.append(
                         {
-                            "label": line.bytes[0:-1].encode('unicode_escape'),
+                            "label": ida.escape(ida.string_at(ea)),
                             "address": strAddr,
                             "segment": segName,
                         }
@@ -137,14 +149,16 @@ class ListStrings:
         # type:(list[str]) -> list
         strings = []
         for sname in segment_names:
-            seg = sark.Segment(name=str(sname)) # sname is type 'unicode' here???
+            seg = get_segm_by_name(sname)
+            if not seg:
+                continue
 
-            for line in seg.lines:
-                if line.is_string:
+            for ea in Heads(seg.start_ea, seg.end_ea):
+                if is_strlit(get_flags(ea)):
                     strings.append(
                         {
-                            "label": line.bytes,
-                            "address": line.startEA,
+                            "label": ida.escape(ida.string_at(ea)),
+                            "address": ea,
                             "segment": sname,
                         }
                     )
@@ -157,33 +171,31 @@ class ListSelectorXRefs:
 
     @classmethod
     def run(cls, string_address):
-        selrefs = sark.Segment(name='__objc_selrefs')
+        selrefs = get_segm_by_name('__objc_selrefs')
 
-        # Get the line for this selector
-        line = sark.Line(ea=string_address)
-        if not line:
-            return []
+        # Get the selector at this address
+        string_address = get_item_head(string_address)
+        selector = ida.string_at(string_address)
 
         # Enumerate all references to this selector
-        for xr in line.xrefs_to:
-            sel = sark.Line(ea=xr.frm)
+        for xr in XrefsTo(string_address):
+            sel = get_item_head(xr.frm)
             # ... until we find the (first) selref pointing to this selector
-            if sel and selrefs.containsLine(sel):
+            if ida.segment_contains(selrefs, sel):
                 # Then, list all references to that selref
-                refs = [ref for ref in sel.drefs_to]
                 results = {}
                 # Loop over each selref ref and find the pseudocode
-                for ref in refs:
+                for ref in DataRefsTo(sel):
                     lineno, data = ida.pscDataForAddress(ref)
                     # Store only one ref for each line number
                     if data and not lineno in results:
                         # Only store if line content contains the selector
                         lineContent = data['lineContent']
-                        if line.bytes[0:-1] in lineContent:
+                        if selector in lineContent:
                             results[lineno] = data
                         # TODO: return all matches in another part of the response
 
-                return results.values()
+                return list(results.values())
 
         # Probably not a selector, or has no references
         return []
@@ -226,11 +238,7 @@ class SymbolForAddress:
 
     @classmethod
     def run(cls, addr):
-        line = sark.Line(ea=addr)
-        if line:
-            return line.name
-
-        return None
+        return get_name(get_item_head(addr))
 
 @Endpoint
 class DecompileProcedure:
@@ -244,8 +252,7 @@ class DecompileProcedure:
         if not procedure_address:
             raise Exception("did not specify procedure address")
 
-        procedure_candidate = sark.Function(ea=procedure_address)
-        if procedure_candidate:
+        if get_func(procedure_address):
             cfunc = decompile(procedure_address) # type: cfuncptr_t
             return str(cfunc)
 
@@ -287,7 +294,7 @@ class ExprTypeUnderCursor:
                     'name': var if var else SymbolForAddress.run(obj_ea),
                     'lvar': expr.v.idx if var else -1,
                     'obj_ea': obj_ea,
-                    'type': lvar.type().dstr() if lvar else (get_type(obj_ea) or expr.type.dstr()),
+                    'type': lvar.type().dstr() if lvar else (idc.get_type(obj_ea) or expr.type.dstr()),
                 }
             }
 
@@ -305,12 +312,9 @@ class DisassembleProcedure:
 
         disassembly = ""
 
-        proc_name = idc.get_func_name(proc_address)
-        proc = sark.Function(name=proc_name, address=proc_address)
-
-        if proc:
-            for line in proc.lines:
-                disassembly += line.disasm + "\n"
+        if get_func(proc_address):
+            for ea in FuncItems(proc_address):
+                disassembly += idc.generate_disasm_line(ea, 0) + "\n"
         # Maybe this should return a list of instructions, instead of combining them into 1 string?
         return disassembly
 
@@ -339,7 +343,7 @@ class PerformEditorAction:
                 lastCItemIdx = lineItems.pop()
                 lineEA = cfunc.treeitems[lastCItemIdx].ea
 
-                return ida.create_comment(cfunc, lineEA, comment.encode("utf-8"))
+                return ida.create_comment(cfunc, lineEA, comment)
 
             return False
 
@@ -353,7 +357,7 @@ class PerformEditorAction:
 
             window = open_pseudocode(funcAddr, False) # type: vdui_t
             cfunc = decompile(funcAddr) # type: cfuncptr_t
-            return window.rename_lvar(cfunc.lvars[itemIdx], name.encode("utf-8"), not clear)
+            return window.rename_lvar(cfunc.lvars[itemIdx], name, not clear)
 
         elif action == EditorAction.clearComment:
             cfunc = decompile(args['funcAddr']) # type: cfuncptr_t
@@ -380,7 +384,7 @@ class dbg_LineData:
     def run(cls, addr, line):
         cfunc, psc = ida.decomp(addr)
         t = psc[line].line
-        return {'line': tag_remove(t), 'bytes': bytes(t.encode("utf-8")),
+        return {'line': tag_remove(t), 'bytes': list(t.encode("utf-8")),
             'tags': {
                 'COLOR_ON': str(COLOR_ON),
                 'COLOR_OFF': str(COLOR_OFF),
