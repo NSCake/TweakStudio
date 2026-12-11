@@ -32,3 +32,10 @@ Commands are declared in [`commands.jsonc`](commands.jsonc), not in `package.jso
 - `npm run lint` also lints the IDA and Hopper scripts with [ruff](https://docs.astral.sh/ruff/), configured in [`ruff.toml`](ruff.toml). It runs a pinned version through `uvx`, so it needs [uv](https://docs.astral.sh/uv/). `npm run lint:fix` fixes what it can.
 - The IDA scripts in [`ida/`](ida) run in IDA's Python 3, and only use IDAPython, not other packages.
 - When running from the debugger, declared commands without a handler are logged to the Tweak Studio output channel.
+
+### Testing
+
+- `npm test` runs the unit tests.
+- `npm run test:ida` tests [`ida/proxy.py`](ida/proxy.py) in IDA Pro. It compiles a small Objective-C program from [`test/ida/fixture.m`](test/ida/fixture.m), opens it in the text-mode `idat64` without a UI, like the extension opens files in IDA, and calls the proxy's endpoints through the extension's API client. It then reopens the database it saved, to check that the changes it made are kept.
+  - It needs IDA Pro on a Mac, and clang from Xcode or its Command Line Tools. It looks for IDA at `/Applications/IDA Pro/ida64.app`; set `IDA_PATH` to use another `ida64.app`. Without them, its tests are skipped.
+  - It works in a `test/ida/.work-*` folder, which it deletes afterwards, and stops IDA when it's done.

@@ -724,6 +724,7 @@
         "lint": "eslint && command-kit check && uvx ruff@0.17.7 check",
         "lint:fix": "eslint --fix && uvx ruff@0.17.7 check --fix",
         "test": "vitest run",
+        "test:ida": "vitest run --config test/ida/vitest.config.ts",
         "prepare": "command-kit sync"
     },
     "devDependencies": {

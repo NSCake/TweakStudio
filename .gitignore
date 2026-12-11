@@ -11,3 +11,4 @@ node_modules
 *.vsix
 /hopper/hopper_api.py
 .claude
+/test/ida/.work-*
