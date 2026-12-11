@@ -117,6 +117,26 @@
                     "command": "tweakstudio.save-as-document",
                     "when": "view == open-documents",
                     "group": "inline"
+                },
+                {
+                    "command": "tweakstudio.explorer.analyzeMachODeps",
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryFramework)",
+                    "group": "4_tweakstudio@4"
+                },
+                {
+                    "command": "tweakstudio.app.openMainBinaryInIda",
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryBinary)",
+                    "group": "4_tweakstudio@1"
+                },
+                {
+                    "command": "tweakstudio.app.openMainBinaryInHopper",
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryBinary)",
+                    "group": "4_tweakstudio@2"
+                },
+                {
+                    "command": "tweakstudio.app.generateStrings",
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryUnpackedApk)",
+                    "group": "4_tweakstudio@3"
                 }
             ],
             "commandPalette": [
@@ -174,6 +194,14 @@
                 },
                 {
                     "command": "tweakstudio.explorer.analyzeMachODeps",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.app.openMainBinaryInIda",
+                    "when": "false"
+                },
+                {
+                    "command": "tweakstudio.app.openMainBinaryInHopper",
                     "when": "false"
                 }
             ]
@@ -301,6 +329,14 @@
                 "command": "tweakstudio.explorer.analyzeMachODeps",
                 "title": "Analyze Mach-O Dependencies",
                 "icon": "$(type-hierarchy)"
+            },
+            {
+                "command": "tweakstudio.app.openMainBinaryInIda",
+                "title": "Open Main Binary in IDA Pro"
+            },
+            {
+                "command": "tweakstudio.app.openMainBinaryInHopper",
+                "title": "Open Main Binary in Hopper"
             },
             {
                 "command": "tweakstudio.app.generateStrings",

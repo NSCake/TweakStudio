@@ -259,11 +259,39 @@
                 "explorer/context": {
                     "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .framework)",
                     "group": "7_modification"
+                },
+                "view/item/context": {
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryFramework)",
+                    "group": "4_tweakstudio@4"
                 }
             }
         },
 
         // Unpacked App Utilities //
+        // Also on apps in Cr4ckstore's App Library (a screen of its cr4ckstore.apps view), when
+        // it's installed. Its rows' context values are documented in Cr4ckstore's src/api.ts.
+        {
+            "command": "tweakstudio.app.openMainBinaryInIda",
+            "title": "Open Main Binary in IDA Pro",
+            "palette": false,
+            "menus": {
+                "view/item/context": {
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryBinary)",
+                    "group": "4_tweakstudio@1"
+                }
+            }
+        },
+        {
+            "command": "tweakstudio.app.openMainBinaryInHopper",
+            "title": "Open Main Binary in Hopper",
+            "palette": false,
+            "menus": {
+                "view/item/context": {
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryBinary)",
+                    "group": "4_tweakstudio@2"
+                }
+            }
+        },
         {
             "command": "tweakstudio.app.generateStrings",
             "title": "Generate .strings Files",
@@ -272,6 +300,10 @@
                 "explorer/context": {
                     "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .unpacked)",
                     "group": "7_modification"
+                },
+                "view/item/context": {
+                    "when": "view == cr4ckstore.apps && (viewItem == libraryApp || viewItem == libraryUnpackedApk)",
+                    "group": "4_tweakstudio@3"
                 }
             }
         },

@@ -19,20 +19,21 @@ import {
     renderDotToPng,
     GraphDirection,
 } from './lib/macho-deps';
+import { TargetArgs, targetPath } from './lib/targets';
 
 type MachODepsFormat = 'dot' | 'mermaid' | 'png';
 
 export class ExplorerCommands extends Commands {
 
+    /** Accepts the bundle from the Explorer, a Cr4ckstore App Library row, or a named `uri`/`path`/`node`. */
     @cmd('tweakstudio.explorer.analyzeMachODeps', { progress: 'Analyzing Mach-O dependencies…' })
-    async analyzeMachODeps(args: CmdArgs) {
-        const bundleUri = args.uri;
-        if (!bundleUri) {
+    async analyzeMachODeps(args: CmdArgs<TargetArgs>) {
+        const bundlePath = targetPath(args);
+        if (!bundlePath) {
             window.showErrorMessage('No .app or .framework bundle selected');
             return;
         }
 
-        const bundlePath = bundleUri.fsPath;
         const ext = path.extname(bundlePath).toLowerCase();
         if (ext !== '.app' && ext !== '.framework') {
             window.showErrorMessage('Selected item is not an .app or .framework bundle');

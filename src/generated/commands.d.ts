@@ -61,6 +61,10 @@ declare module 'vscode-command-kit' {
         'tweakstudio.explorer.copyItemToFolder': true;
         /** Analyze Mach-O Dependencies */
         'tweakstudio.explorer.analyzeMachODeps': true;
+        /** Open Main Binary in IDA Pro */
+        'tweakstudio.app.openMainBinaryInIda': true;
+        /** Open Main Binary in Hopper */
+        'tweakstudio.app.openMainBinaryInHopper': true;
         /** Generate .strings Files */
         'tweakstudio.app.generateStrings': true;
         /** Tweak Studio: Exclude Heavy Directories… */

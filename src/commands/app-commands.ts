@@ -5,15 +5,19 @@
 //  Created by Tanner Bennett on 2025-01-08
 //  Copyright © 2025 Tanner Bennett. All rights reserved.
 //
-//  Commands for unpacked apps.
+//  Commands for unpacked apps, from the Explorer or from Cr4ckstore's App
+//  Library when it's installed.
 //
 
 import * as vscode from 'vscode';
-import { window } from 'vscode';
+import { Uri, window } from 'vscode';
 import * as fs from 'fs';
 import { Commands, cmd, CmdArgs } from 'vscode-command-kit';
 import { Util } from '../util';
+import DocumentManager, { DisassemblerFamily } from '../document-manager';
+import { HopperFamily, IDAFamily } from '../commands';
 import { findMachOFiles, findAndroidBinaries, isUnpackedApk } from './lib/binary-scan';
+import { TargetArgs, mainBinaryOf, targetPath } from './lib/targets';
 
 export class AppCommands extends Commands {
 
@@ -23,8 +27,8 @@ export class AppCommands extends Commands {
      * scoped to the results. Returns the .strings files it wrote.
      */
     @cmd('tweakstudio.app.generateStrings', { progress: 'Generating .strings files…' })
-    async generateStringsFiles(args: CmdArgs) {
-        const bundlePath = await this.getUnpackedBundlePath(args.uri?.fsPath);
+    async generateStringsFiles(args: CmdArgs<TargetArgs>) {
+        const bundlePath = await this.getUnpackedBundlePath(targetPath(args));
         if (!bundlePath) return undefined;
 
         const android = isUnpackedApk(bundlePath);
@@ -55,6 +59,29 @@ export class AppCommands extends Commands {
         });
 
         return stringsPaths;
+    }
+
+    /** Opens the main binary of an .app (or a binary itself) in IDA. With nothing given, asks for a file like Open in IDA Pro. */
+    @cmd('tweakstudio.app.openMainBinaryInIda')
+    openMainBinaryInIda(args: CmdArgs<TargetArgs>) {
+        return this.openMainBinary(args, IDAFamily, 'ida.open');
+    }
+
+    /** Opens the main binary of an .app (or a binary itself) in Hopper. With nothing given, asks for a file like Open in Hopper. */
+    @cmd('tweakstudio.app.openMainBinaryInHopper')
+    openMainBinaryInHopper(args: CmdArgs<TargetArgs>) {
+        return this.openMainBinary(args, HopperFamily, 'hopper.open');
+    }
+
+    private async openMainBinary(args: CmdArgs<TargetArgs>, family: DisassemblerFamily, openCommand: string) {
+        const target = targetPath(args);
+        if (!target) {
+            return vscode.commands.executeCommand(openCommand);
+        }
+
+        const binary = await mainBinaryOf(target);
+        await DocumentManager.shared.startNewClient(binary, family);
+        return binary;
     }
 
     // Path resolution //
