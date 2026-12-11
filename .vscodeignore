@@ -1,10 +1,23 @@
 .vscode/**
 .vscode-test/**
-out/test/**
-dist/test/**
-test/**
 src/**
+test/**
 **/*.map
 .gitignore
 tsconfig.json
 vsc-extension-quickstart.md
+
+# webpack bundles every dependency into dist/
+node_modules/**
+
+# Build inputs and dev tooling
+commands.jsonc
+eslint.config.mjs
+ruff.toml
+tsconfig.webview.json
+vitest.config.ts
+out/**
+*.vsix
+
+# Personal notes
+todo/**
