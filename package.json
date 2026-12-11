@@ -29,11 +29,6 @@
                     "id": "tweakstudio",
                     "title": "Tweak Studio: Decompiler",
                     "icon": "media/dep.svg"
-                },
-                {
-                    "id": "tweakstudio-library",
-                    "title": "App Library",
-                    "icon": "$(library)"
                 }
             ]
         },
@@ -54,12 +49,6 @@
                 {
                     "id": "strings",
                     "name": "Strings"
-                }
-            ],
-            "tweakstudio-library": [
-                {
-                    "id": "tweakstudio.library",
-                    "name": "Apps"
                 }
             ]
         },
@@ -84,36 +73,6 @@
                     "command": "tweakstudio.app.generateStrings",
                     "when": "explorerResourceIsFolder && (resourceExtname == .app || resourceExtname == .unpacked)",
                     "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.ipa.unpack",
-                    "when": "resourceExtname == .ipa",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.ipa.pack",
-                    "when": "explorerResourceIsFolder && resourceExtname == .app",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.ipa.add",
-                    "when": "resourceExtname == .ipa || resourceExtname == .apk",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.apk.unpack",
-                    "when": "resourceExtname == .apk",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.apk.pack",
-                    "when": "explorerResourceIsFolder && resourceExtname == .unpacked",
-                    "group": "7_modification"
-                },
-                {
-                    "command": "tweakstudio.apk.decodeManifest",
-                    "when": "explorerResourceIsFolder && resourceExtname == .unpacked",
-                    "group": "7_modification"
                 }
             ],
             "view/title": [
@@ -136,11 +95,6 @@
                     "command": "tweakstudio.refresh-strings",
                     "when": "view == strings",
                     "group": "navigation"
-                },
-                {
-                    "command": "tweakstudio.library.refresh",
-                    "when": "view == tweakstudio.library",
-                    "group": "navigation"
                 }
             ],
             "view/item/context": [
@@ -162,21 +116,6 @@
                 {
                     "command": "tweakstudio.save-as-document",
                     "when": "view == open-documents",
-                    "group": "inline"
-                },
-                {
-                    "command": "tweakstudio.library.unpack",
-                    "when": "view == tweakstudio.library && viewItem == packedArchive",
-                    "group": "inline"
-                },
-                {
-                    "command": "tweakstudio.library.showInfo",
-                    "when": "view == tweakstudio.library && viewItem == unpackedApp",
-                    "group": "inline"
-                },
-                {
-                    "command": "tweakstudio.library.revealInFinder",
-                    "when": "view == tweakstudio.library && (viewItem == libraryFileExternal || viewItem == libraryFrameworkExternal)",
                     "group": "inline"
                 }
             ],
@@ -235,18 +174,6 @@
                 },
                 {
                     "command": "tweakstudio.explorer.analyzeMachODeps",
-                    "when": "false"
-                },
-                {
-                    "command": "tweakstudio.library.unpack",
-                    "when": "false"
-                },
-                {
-                    "command": "tweakstudio.library.showInfo",
-                    "when": "false"
-                },
-                {
-                    "command": "tweakstudio.library.revealInFinder",
                     "when": "false"
                 }
             ]
@@ -381,56 +308,6 @@
                 "icon": "$(search)"
             },
             {
-                "command": "tweakstudio.ipa.unpack",
-                "title": "Unpack IPA to .app Bundle",
-                "icon": "$(archive)"
-            },
-            {
-                "command": "tweakstudio.ipa.pack",
-                "title": "Pack .app Bundle to IPA",
-                "icon": "$(package)"
-            },
-            {
-                "command": "tweakstudio.ipa.add",
-                "title": "Move IPA/APK(s) to App Library",
-                "icon": "$(folder-library)"
-            },
-            {
-                "command": "tweakstudio.apk.unpack",
-                "title": "Unpack APK",
-                "icon": "$(archive)"
-            },
-            {
-                "command": "tweakstudio.apk.pack",
-                "title": "Pack Unpacked APK",
-                "icon": "$(package)"
-            },
-            {
-                "command": "tweakstudio.apk.decodeManifest",
-                "title": "Decode AndroidManifest.xml",
-                "icon": "$(file-code)"
-            },
-            {
-                "command": "tweakstudio.library.refresh",
-                "title": "Refresh App Library",
-                "icon": "$(refresh)"
-            },
-            {
-                "command": "tweakstudio.library.unpack",
-                "title": "Unpack IPA/APK",
-                "icon": "$(archive)"
-            },
-            {
-                "command": "tweakstudio.library.showInfo",
-                "title": "Show App Info",
-                "icon": "$(info)"
-            },
-            {
-                "command": "tweakstudio.library.revealInFinder",
-                "title": "Reveal in Finder",
-                "icon": "$(folder-active)"
-            },
-            {
                 "command": "tweakstudio.workspace.excludeHeavyDirectories",
                 "title": "Tweak Studio: Exclude Heavy Directories…"
             }
@@ -482,136 +359,6 @@
                 "when": "resourceScheme == ida && editorTextFocus"
             }
         ],
-        "languageModelTools": [
-            {
-                "name": "tweakstudio_listLibraryApps",
-                "toolReferenceName": "listLibraryApps",
-                "displayName": "List App Library",
-                "userDescription": "List the IPAs and APKs in the Tweak Studio App Library.",
-                "modelDescription": "Lists apps in the user's Tweak Studio App Library, a folder of iOS IPAs and Android APKs filed by the date they were added (<root>/<year>/<Mon Day>/). Each entry pairs an archive (.ipa/.apk) with its unpacked form (.app bundle for iOS, .unpacked directory for Android) when present, and reports its name, platform, date folder, and absolute paths. Results are newest first. Use this to find an app the user refers to by name before inspecting, unpacking, or reverse engineering it.",
-                "canBeReferencedInPrompt": true,
-                "icon": "$(library)",
-                "tags": [
-                    "tweakstudio",
-                    "ios",
-                    "android"
-                ],
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "query": {
-                            "type": "string",
-                            "description": "Words that must all appear (case-insensitive) in the app's name or date folder, e.g. 'wikipedia' or '2026 Nov'."
-                        },
-                        "platform": {
-                            "type": "string",
-                            "enum": [
-                                "ios",
-                                "android"
-                            ],
-                            "description": "Only return apps for this platform."
-                        },
-                        "limit": {
-                            "type": "number",
-                            "description": "Maximum entries to return (default 50)."
-                        }
-                    }
-                }
-            },
-            {
-                "name": "tweakstudio_addToLibrary",
-                "toolReferenceName": "addToLibrary",
-                "displayName": "Add to App Library",
-                "userDescription": "Move IPAs or APKs into the Tweak Studio App Library.",
-                "modelDescription": "Moves one or more .ipa or .apk files into the user's Tweak Studio App Library (into today's date folder when date organization is on), cleaning up server-added noise in the filename. The source files are moved, not copied. Optionally unpacks each one afterwards. Returns each archive's new path (and unpacked path), or a per-file error such as the file already being in the library.",
-                "canBeReferencedInPrompt": true,
-                "icon": "$(add)",
-                "tags": [
-                    "tweakstudio",
-                    "ios",
-                    "android"
-                ],
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "paths": {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            },
-                            "description": "Absolute paths of the .ipa/.apk files to move into the library. '~' is expanded."
-                        },
-                        "unpack": {
-                            "type": "boolean",
-                            "description": "Unpack each archive after adding it (default false)."
-                        },
-                        "overwrite": {
-                            "type": "boolean",
-                            "description": "Replace an existing archive (and unpacked copy) of the same name in the library (default false)."
-                        }
-                    },
-                    "required": [
-                        "paths"
-                    ]
-                }
-            },
-            {
-                "name": "tweakstudio_unpackLibraryApp",
-                "toolReferenceName": "unpackLibraryApp",
-                "displayName": "Unpack App",
-                "userDescription": "Unpack an IPA or APK beside itself.",
-                "modelDescription": "Unpacks an .ipa or .apk next to the archive: an IPA's Payload/*.app is extracted to <name>.app, and an APK is extracted to <name>.unpacked with a readable AndroidManifest.decoded.xml written inside. If it's already unpacked, returns the existing path and alreadyUnpacked: true without re-extracting unless overwrite is set. Use the archive paths from tweakstudio_listLibraryApps.",
-                "canBeReferencedInPrompt": true,
-                "icon": "$(archive)",
-                "tags": [
-                    "tweakstudio",
-                    "ios",
-                    "android"
-                ],
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "archivePath": {
-                            "type": "string",
-                            "description": "Absolute path of the .ipa or .apk to unpack."
-                        },
-                        "overwrite": {
-                            "type": "boolean",
-                            "description": "Delete and re-extract an existing unpacked copy (default false)."
-                        }
-                    },
-                    "required": [
-                        "archivePath"
-                    ]
-                }
-            },
-            {
-                "name": "tweakstudio_getLibraryAppInfo",
-                "toolReferenceName": "libraryAppInfo",
-                "displayName": "Get App Info",
-                "userDescription": "Summarize an unpacked iOS or Android app.",
-                "modelDescription": "Returns a Markdown summary of an unpacked app. For iOS: name, bundle id, version, architectures, whether the main binary is FairPlay-encrypted, frameworks and notable SDKs, Info.plist details (min OS, SDK, URL schemes, ATS, background modes). For Android: package, versions, SDK levels, ABIs, signing schemes, permissions, components, native libraries, and notable SDKs. Other installed extensions can append sections. Accepts the archive (.ipa/.apk) or unpacked (.app/.unpacked) path; the app must already be unpacked.",
-                "canBeReferencedInPrompt": true,
-                "icon": "$(info)",
-                "tags": [
-                    "tweakstudio",
-                    "ios",
-                    "android"
-                ],
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "path": {
-                            "type": "string",
-                            "description": "Absolute path of the .ipa, .apk, .app bundle, or .unpacked directory."
-                        }
-                    },
-                    "required": [
-                        "path"
-                    ]
-                }
-            }
-        ],
         "configuration": [
             {
                 "title": "Tweak Studio",
@@ -635,17 +382,6 @@
                         "description": "The location to copy simulator binaries to before opening them.",
                         "pattern": "^([/~].*)?$",
                         "patternErrorMessage": "Must be a fully-qualified, valid directory path"
-                    },
-                    "tweakstudio.ipa.storageLocation": {
-                        "type": "string",
-                        "description": "The location where IPA and APK files are moved when added to your library.",
-                        "pattern": "^([/~].*)?$",
-                        "patternErrorMessage": "Must be a fully-qualified, valid directory path"
-                    },
-                    "tweakstudio.ipa.organizeByDate": {
-                        "type": "boolean",
-                        "default": true,
-                        "description": "Organize IPAs and APKs into date-based subfolders (e.g., 2026/Jan 12) when adding them to your library."
                     },
                     "tweakstudio.machoDeps.formats": {
                         "type": "array",

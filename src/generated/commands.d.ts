@@ -63,26 +63,6 @@ declare module 'vscode-command-kit' {
         'tweakstudio.explorer.analyzeMachODeps': true;
         /** Generate .strings Files */
         'tweakstudio.app.generateStrings': true;
-        /** Unpack IPA to .app Bundle */
-        'tweakstudio.ipa.unpack': true;
-        /** Pack .app Bundle to IPA */
-        'tweakstudio.ipa.pack': true;
-        /** Move IPA/APK(s) to App Library */
-        'tweakstudio.ipa.add': true;
-        /** Unpack APK */
-        'tweakstudio.apk.unpack': true;
-        /** Pack Unpacked APK */
-        'tweakstudio.apk.pack': true;
-        /** Decode AndroidManifest.xml */
-        'tweakstudio.apk.decodeManifest': true;
-        /** Refresh App Library */
-        'tweakstudio.library.refresh': true;
-        /** Unpack IPA/APK */
-        'tweakstudio.library.unpack': true;
-        /** Show App Info */
-        'tweakstudio.library.showInfo': true;
-        /** Reveal in Finder */
-        'tweakstudio.library.revealInFinder': true;
         /** Tweak Studio: Exclude Heavy Directories… */
         'tweakstudio.workspace.excludeHeavyDirectories': true;
     }

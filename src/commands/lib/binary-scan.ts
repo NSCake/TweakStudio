@@ -11,6 +11,11 @@
 import * as path from 'path';
 import * as fs from 'fs';
 
+/** True if `dirPath` looks like a directory an APK was unpacked into (`Foo.unpacked`). */
+export function isUnpackedApk(dirPath: string): boolean {
+    return dirPath.toLowerCase().replace(/\/+$/, '').endsWith('.unpacked');
+}
+
 /** Read the first `count` bytes of a file. Returns undefined if unreadable. */
 function readMagic(filePath: string, count: number): Buffer | undefined {
     try {

@@ -2,7 +2,16 @@
 
 ## Features
 
-TODO
+Binary analysis for iOS and macOS apps in IDA Pro and Hopper, from VS Code.
+
+### Unpacked apps
+
+On `.app` bundles and unpacked APKs (`.unpacked` folders) in the Explorer:
+
+- **Generate .strings Files** runs `strings` over every Mach-O binary (or every native library and DEX file of an APK) and opens Search scoped to the results.
+- **Analyze Mach-O Dependencies** (also on `.framework` bundles) graphs which binaries in the bundle load which, as Mermaid, DOT or PNG (`tweakstudio.machoDeps.*` settings).
+
+Getting apps, and unpacking, packing and inspecting IPAs and APKs, is the Cr4ckstore extension's (`nscake.cr4ckstore`) job: its App Library replaces the one Tweak Studio had, along with the `tweakstudio.ipa.*` settings and the App Library agent tools.
 
 ## Requirements
 

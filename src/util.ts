@@ -498,14 +498,4 @@ export class Util {
         });
         return result?.[0];
     }
-
-    /** Remove macOS quarantine attribute from a file or directory */
-    static async removeQuarantine(path: string): Promise<void> {
-        try {
-            await this.shell('xattr', ['-dr', 'com.apple.quarantine', path]);
-        } catch (error: any) {
-            // Silently ignore errors - the file may not have quarantine attributes
-            // or xattr command may fail for other non-critical reasons
-        }
-    }
 }
