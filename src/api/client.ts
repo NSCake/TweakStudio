@@ -300,6 +300,16 @@ export class IDAClient extends APIClient {
         }});
     }
 
+    /**
+     * Rename a function or global variable at the given address.
+     * Resolves to false if the name is invalid or already used.
+     */
+    renameSymbol(address: number, newName: string): Promise<boolean> {
+        return this.post(Endpoint.editorAction, { action: EditorAction.renameSymbol, args: {
+            address: address, name: newName
+        }});
+    }
+
     /** List the lines using a local variable in the given function with the given index. */
     listLvarXrefs(funcAddr: number, idx: number): Promise<Xref[]> {
         return this.post<XrefData[]>(Endpoint.editorAction, { action: EditorAction.listXrefs, args: {

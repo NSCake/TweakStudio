@@ -9,7 +9,7 @@
 import idc
 from ida_bytes import get_flags, get_item_head, is_strlit
 from ida_funcs import get_func
-from ida_hexrays import cot_ref, cot_var, decompile, open_pseudocode
+from ida_hexrays import cot_ref, cot_var, decompile
 from ida_lines import COLOR_ADDR, COLOR_ESC, COLOR_INV, COLOR_OFF, COLOR_ON, tag_remove
 from ida_loader import DBFL_KILL, DBFL_TEMP
 from ida_name import get_name
@@ -187,12 +187,12 @@ class ListSelectorXRefs:
                 # Loop over each selref ref and find the pseudocode
                 for ref in DataRefsTo(sel):
                     lineno, data = ida.pscDataForAddress(ref)
-                    # Store only one ref for each line number
-                    if data and not lineno in results:
+                    # Store only one ref for each line of each function
+                    if data and (data['functionAddress'], lineno) not in results:
                         # Only store if line content contains the selector
                         lineContent = data['lineContent']
                         if selector in lineContent:
-                            results[lineno] = data
+                            results[(data['functionAddress'], lineno)] = data
                         # TODO: return all matches in another part of the response
 
                 return list(results.values())
@@ -328,36 +328,17 @@ class PerformEditorAction:
             return None
 
         if action == EditorAction.addComment:
-            funcAddr = args['funcAddr']
-            lineno = args['line']
-            comment = args['comment']
-
-            # Cannot comment function itself
-            if lineno == 0:
-                return False
-
-            cfunc, linesToCItems, _, _ = ida.citemData(funcAddr)
-
-            lineItems = linesToCItems[lineno]
-            if len(lineItems) > 0: # Some lines have no tree items
-                lastCItemIdx = lineItems.pop()
-                lineEA = cfunc.treeitems[lastCItemIdx].ea
-
-                return ida.create_comment(cfunc, lineEA, comment)
-
-            return False
+            # Comment the line where IDA would, which is also where clearing a comment looks
+            cfunc = decompile(args['funcAddr']) # type: cfuncptr_t
+            return ida.create_comment(cfunc, args['line'], args['comment'])
 
         elif action == EditorAction.renameVar:
-            # lineno = args.line
-            # col = args.col
-            funcAddr = args['funcAddr']
-            itemIdx = args['idx']
-            name = args['name']
-            clear = args['clear']
+            # An empty name resets the variable's name
+            name = '' if args['clear'] else args['name']
+            return ida.rename_lvar(args['funcAddr'], args['idx'], name)
 
-            window = open_pseudocode(funcAddr, False) # type: vdui_t
-            cfunc = decompile(funcAddr) # type: cfuncptr_t
-            return window.rename_lvar(cfunc.lvars[itemIdx], name, not clear)
+        elif action == EditorAction.renameSymbol:
+            return ida.rename_symbol(args['address'], args['name'])
 
         elif action == EditorAction.clearComment:
             cfunc = decompile(args['funcAddr']) # type: cfuncptr_t

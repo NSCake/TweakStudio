@@ -187,9 +187,12 @@ export class Commands extends CommandsBase {
 
                 // Submit the comment
                 console.log(`Adding comment to line ${pos.lineno}`);
-                await DocumentManager.shared.activeClient?.addComment(pos, comment);
-                console.log('Requesting new pseudocode...');
-                DocumentManager.shared.fireActiveURIDidChange();
+                if (await ida.addComment(pos, comment)) {
+                    console.log('Requesting new pseudocode...');
+                    DocumentManager.shared.fireActiveURIDidChange();
+                } else {
+                    window.showErrorMessage('This line cannot have a comment');
+                }
             }
         });
     }
@@ -283,16 +286,23 @@ export class Commands extends CommandsBase {
             // Rename symbol
             if (ida.canPerformActionOnToken(EditorAction.renameSymbol, token.type)) {
                 DocumentManager.takeInput(options, async (name: string) => {
-                    window.showInformationMessage("Data: " + JSON.stringify(token));
+                    if (await ida.renameSymbol(token.data.obj_ea, name)) {
+                        DocumentManager.shared.fireActiveURIDidChange();
+                    } else {
+                        window.showErrorMessage(`Could not rename ${token.data.name} to '${name}'`);
+                    }
                 });
             }
             // Rename variable
             else if (ida.canPerformActionOnToken(EditorAction.renameVar, token.type)) {
                 DocumentManager.takeInput(options, async (name: string) => {
                     console.log(`Renaming var ${token.data.name} @${token.data.lvar} to ${name}`);
-                    await DocumentManager.shared.activeClient!.ida.renameLvar(pos.funcAddr, token.data.lvar, name);
-                    console.log('Requesting new pseudocode...');
-                    DocumentManager.shared.fireActiveURIDidChange();
+                    if (await ida.renameLvar(pos.funcAddr, token.data.lvar, name)) {
+                        console.log('Requesting new pseudocode...');
+                        DocumentManager.shared.fireActiveURIDidChange();
+                    } else {
+                        window.showErrorMessage(`Could not rename ${token.data.name} to '${name}'`);
+                    }
                 });
             }
         });

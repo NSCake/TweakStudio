@@ -9,19 +9,10 @@
 import types
 
 import ida_typeinf
-from ida_bytes import get_strlit_contents
+from ida_bytes import get_strlit_contents, is_mapped
 from ida_funcs import func_t, get_func
 from ida_hexrays import (
-    ITP_ASM,
-    ITP_BRACE1,
-    ITP_BRACE2,
-    ITP_CASE,
-    ITP_COLON,
-    ITP_CURLY1,
-    ITP_CURLY2,
-    ITP_DO,
-    ITP_ELSE,
-    ITP_SEMI,
+    MLI_NAME,
     MLI_TYPE,
     RETRIEVE_ALWAYS,
     VDI_TAIL,
@@ -38,7 +29,7 @@ from ida_idaapi import BADADDR
 from ida_kernwin import str2ea
 from ida_lines import COLOR_ADDR, COLOR_ADDR_SIZE, COLOR_OFF, COLOR_ON, tag_remove
 from ida_nalt import get_str_type
-from ida_name import demangle_name
+from ida_name import SN_NOWARN, demangle_name, set_name
 from ida_typeinf import PT_SIL, TINFO_DEFINITE, apply_tinfo, tinfo_t
 from idautils import Names
 from idc import get_func_name, get_name_ea_simple
@@ -159,59 +150,6 @@ def citem_by_pos(psc, lineno, col):
     # Impossible!
     raise Exception("Fatal error in citem_by_pos(): (c: " + str(c) + ", col: " + str(col) + ")")
 
-def lex_citem_indexes(line):
-    # type:(str) -> list[int]
-    """Return the indexes into `cfuncptr_t.treeitems` of the items on a line of pseudocode, from its COLOR_ADDR tags."""
-    indexes = []
-    i = 0
-    while i < len(line) - 1:
-        if line[i] == COLOR_ON and ord(line[i + 1]) == COLOR_ADDR:
-            i += 2
-            indexes.append(int(line[i:i + COLOR_ADDR_SIZE], 16))
-            i += COLOR_ADDR_SIZE
-        else:
-            i += 1
-
-    return indexes
-
-def citemData(funcAddr):
-    """
-    Return various information about the citems in a given function.
-    This includes:
-    - the `cfuncptr_t` itself
-    - a map of line numbers to `citem_t`'s for that line
-    - a map of `citem_t` indexes (in `cfuncptr_t.treeitems`) to line numbers
-    - a list of pseudocode lines with color tags removed
-
-    `cfunc, linesToCItems, citemsToLines, codeLines = ...`
-    """
-    # Decompile this function
-    cfunc = decompile(funcAddr) # type: cfuncptr_t
-    psc = cfunc.pseudocode # type: strvec_t
-
-    # Map...
-
-    # Line numbers to groups of citems per line
-    linesToCItems = {} # type: dict[int, list[citem_t]]
-    for lineNumber in range(psc.size()):
-        lineText = psc[lineNumber].line
-        # Parse out citem indexes from the line's tags
-        linesToCItems[lineNumber] = lex_citem_indexes(lineText)
-
-    # Citem indexes to line numbers
-    citemsToLines = {} # type: dict[int, int]
-    for lineno, citems in linesToCItems.items():
-        for citemIdx in citems:
-            citemsToLines[citemIdx] = lineno
-
-    # Line numbers (1-indexed) to line content
-    codeLines = {} # type: dict[int, str]
-    for idx, sline in enumerate(psc):
-        # tag_remove removes the color codes
-        codeLines[idx + 1] = tag_remove(sline.line)
-
-    return (cfunc, linesToCItems, citemsToLines, codeLines)
-
 def fresh_pseudocode(cfunc):
     # type:(cfuncptr_t) -> strvec_t
     """
@@ -294,7 +232,8 @@ def resolve_address(target):
     ea = get_name_ea_simple(target)
     if ea == BADADDR:
         ea = str2ea(target)
-    if ea is not None and ea != BADADDR:
+    # str2ea() turns some names it doesn't know into numbers that aren't addresses, like `main` into 16
+    if ea is not None and ea != BADADDR and is_mapped(ea):
         return ea
 
     for ea, name in Names():
@@ -334,6 +273,23 @@ def set_global_type(ea, decl):
     clear_cached_cfuncs()
     return True
 
+def rename_lvar(funcAddr, idx, name):
+    # type:(int, int, str) -> bool
+    """Rename the local variable with the given index, or reset it to its default name if `name` is empty."""
+    # Hex-Rays accepts any name, even one that isn't a valid identifier
+    if name and not name.isidentifier():
+        return False
+
+    info = lvar_saved_info_t()
+    info.ll = decompile(funcAddr).lvars[idx]
+    info.name = name
+    return modify_user_lvar_info(funcAddr, MLI_NAME, info)
+
+def rename_symbol(ea, name):
+    # type:(int, str) -> bool
+    """Rename a function or global variable, or reset it to its default name if `name` is empty."""
+    return set_name(ea, name, SN_NOWARN)
+
 # Strings and segments #
 
 def string_at(ea):
@@ -354,51 +310,48 @@ def segment_contains(segment, ea):
 
 # Comments #
 
-def create_comment(cfunc, addr, comment):
+def comment_location(cfunc, lineno):
+    # type:(cfuncptr_t, int) -> treeloc_t
+    """
+    Return the location of the comment shown at the end of the given zero-based line of pseudocode,
+    or None if the line can't have one, like the function's declaration.
+    """
+    psc = fresh_pseudocode(cfunc)
+    if lineno >= psc.size():
+        return None
+
+    # A line's "tail" is where IDA puts a comment added to it, like after the `;` of a
+    # statement, the `{` of a block, or an argument of a call spanning several lines.
+    # Lines of block comments have no tail, but their "head" is where that block comment is
+    head, tail = ctree_item_t(), ctree_item_t()
+    cfunc.get_line_item(psc[lineno].line, 0, True, head, None, tail)
+    item = tail if tail.citype == VDI_TAIL else head
+    if item.citype != VDI_TAIL:
+        return None
+
+    # Copy the location, which belongs to the item
+    loc = treeloc_t()
+    loc.ea, loc.itp = item.loc.ea, item.loc.itp
+    return loc
+
+def create_comment(cfunc, lineno, comment):
     # type:(cfuncptr_t, int, str) -> bool
-    """
-    Displays a comment at the line corresponding to the given address.
+    """Adds or replaces the comment shown at the end of the given zero-based line of pseudocode."""
+    loc = comment_location(cfunc, lineno)
+    if loc is None:
+        return False
 
-    Cannot use the function from FIDL because the version we use only
-    uses `ITP_SEMI` which will not always work for any line.
-    """
-
-    tl = treeloc_t()
-    tl.ea = addr
-
-    # Iterate over every ITP type and try to set a comment for this line. Shiiiiii
-    itps = [ITP_SEMI, ITP_CURLY1, ITP_CURLY2, ITP_COLON, ITP_BRACE1, ITP_BRACE2, ITP_ASM, ITP_ELSE, ITP_DO, ITP_CASE]
-    for itp in itps + list(range(65)): # Range covers ITP_ARG1 to ITP_ARG64 and ITP_EMPTY(0)
-        tl.itp = itp
-        cfunc.set_user_cmt(tl, comment)
-        cfunc.save_user_cmts()
-        # Trigger string representation, else orphan comments aren't detected
-        cfunc.__str__()
-
-        # Did it work? Stop if it worked
-        if not cfunc.has_orphan_cmts():
-            return True
-
-        # Otherwise, remove that orphan comment and try the next one
-        cfunc.del_orphan_cmts()
-
-    return False
+    cfunc.set_user_cmt(loc, comment)
+    cfunc.save_user_cmts()
+    return True
 
 def clear_comment(cfunc, lineno):
     # type:(cfuncptr_t, int) -> bool
     """Deletes the comment shown at the end of the given zero-based line of pseudocode, if any."""
-    psc = fresh_pseudocode(cfunc)
-    if lineno >= psc.size():
+    loc = comment_location(cfunc, lineno)
+    if loc is None or not cfunc.get_user_cmt(loc, RETRIEVE_ALWAYS):
         return False
 
-    # A line's "tail" is where IDA puts the comment at its end. Lines of block
-    # comments have no tail, but their "head" is where that block comment is
-    head, tail = ctree_item_t(), ctree_item_t()
-    cfunc.get_line_item(psc[lineno].line, 0, True, head, None, tail)
-    item = tail if tail.citype == VDI_TAIL else head
-    if item.citype != VDI_TAIL or not cfunc.get_user_cmt(item.loc, RETRIEVE_ALWAYS):
-        return False
-
-    cfunc.set_user_cmt(item.loc, "")
+    cfunc.set_user_cmt(loc, "")
     cfunc.save_user_cmts()
     return True
